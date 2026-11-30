@@ -487,6 +487,54 @@
       background: rgba(255, 255, 255, 0.22); border: 1px solid rgba(255, 255, 255, 0.36);
       color: #ffffff; padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
     }
+
+    .tracking-readonly-notice {
+      display: none;
+      background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);
+      border: 1px solid #fde68a;
+      border-left: 4px solid #d97706;
+      border-radius: 16px;
+      padding: 16px 22px;
+      box-shadow: var(--shadow);
+    }
+    .tracking-only-mode .tracking-readonly-notice { display: block; }
+    .tracking-readonly-notice-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #92400e;
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tracking-readonly-notice-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--text-title);
+      font-weight: 500;
+    }
+    .tracking-readonly-notice-sub {
+      color: #dc2626;
+      font-weight: 700;
+      padding-left: 16px;
+    }
+    .tracking-readonly-notice-hours {
+      margin-top: 12px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #dc2626;
+      font-size: 14.5px;
+      font-weight: 700;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -677,6 +725,19 @@
 
       <!-- TAB 3.5: TRACKING (ติดตามสถานะการสั่งยา 3 กล่อง) -->
       <div id="tab_tracking" class="hidden stack-col">
+        <div id="trackingReadonlyNotice" class="tracking-readonly-notice" role="note" aria-label="เงื่อนไขการออกบิลและจัดส่งยา">
+          <div class="tracking-readonly-notice-title">📌 เงื่อนไขการออกบิลและจัดส่งยา</div>
+          <ul class="tracking-readonly-notice-list">
+            <li>
+              1. บิลและใบเสนอราคา ขอแยก 1 บิลต่อยา 1 รายการยา
+              <div class="tracking-readonly-notice-sub">***เฉพาะยานอก VMI</div>
+            </li>
+            <li>2. ยา VMI 1 บิลสามารถรวมยาได้หลายรายการ</li>
+            <li>3. กรุณาส่งยา/เวชภัณฑ์ ที่มีกำหนดอายุ มากกว่า 1 ปีขึ้นไป (หากมีปัญหา โปรดโทรแจ้ง ก่อนทุกครั้ง)</li>
+          </ul>
+          <div class="tracking-readonly-notice-hours">***ส่งยาได้ทุกวัน ตั้งแต่ 08.00-15.00 ยกเว้นวันหยุดราชการ***</div>
+        </div>
+
         <div class="card" style="padding:14px 20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
           <div>
             <span style="font-size:16px; font-weight:700; color:var(--text-title);">ติดตามสถานะการสั่งยา (ชีต Log_PO)</span>
