@@ -622,6 +622,109 @@
     }
     .tracking-only-mode .admin-pdf-btn { display: none !important; }
 
+    .pdf-modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      backdrop-filter: blur(2px);
+    }
+    .pdf-modal-overlay.hidden { display: none !important; }
+    .pdf-modal {
+      width: 100%;
+      max-width: 960px;
+      max-height: 92vh;
+      background: #ffffff;
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .pdf-modal-head {
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #f8fafd;
+    }
+    .pdf-modal-body {
+      padding: 18px 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .pdf-modal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+    }
+    .pdf-modal-grid .full-span { grid-column: 1 / -1; }
+    .pdf-modal-foot {
+      padding: 14px 22px;
+      border-top: 1px solid var(--border);
+      background: #f8fafd;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .pdf-edit-table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table.pdf-edit-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    table.pdf-edit-table th {
+      background: #f1f5f9;
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 8px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      white-space: nowrap;
+    }
+    table.pdf-edit-table td {
+      padding: 6px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+    .pdf-cell-input {
+      width: 100%;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-title);
+      background: #f8fafd;
+      border: 1px solid #dbe3ef;
+      border-radius: 7px;
+      padding: 5px 8px;
+      outline: none;
+    }
+    .pdf-cell-input:focus {
+      background: #ffffff;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    }
+    @media (max-width: 768px) {
+      .pdf-modal-overlay { padding: 8px; }
+      .pdf-modal { max-height: 95vh; border-radius: 14px; }
+      .pdf-modal-head, .pdf-modal-body, .pdf-modal-foot { padding: 12px 14px; }
+      .pdf-modal-grid { grid-template-columns: 1fr; }
+    }
+
     @media (max-width: 960px) {
       .sidebar {
         position: sticky;
@@ -1455,6 +1558,66 @@
     </main>
   </div>
 
+  <!-- Modal แก้ไขข้อความก่อนส่งออก PDF (เฉพาะโหมดแอดมิน) -->
+  <div id="trackingPdfModal" class="pdf-modal-overlay hidden no-print" role="dialog" aria-modal="true" aria-labelledby="pdfModalHeading" onclick="if (event.target === this) closeTrackingPdfModal();">
+    <div class="pdf-modal">
+      <div class="pdf-modal-head">
+        <div>
+          <div id="pdfModalHeading" style="font-size:16px;font-weight:700;color:var(--text-title);">📄 แก้ไขข้อความก่อนบันทึก PDF</div>
+          <div style="font-size:12.5px;color:var(--text-muted);">สามารถแก้ไขหัวเอกสาร ข้อความเพิ่มเติม รายการ หรือหมายเหตุก่อนดาวน์โหลดได้ (ไม่กระทบข้อมูลในชีต)</div>
+        </div>
+        <button type="button" onclick="closeTrackingPdfModal()" class="btn" style="padding:5px 11px;">✕ ปิด</button>
+      </div>
+      <div class="pdf-modal-body">
+        <div class="pdf-modal-grid">
+          <div class="field full-span">
+            <label>หัวเอกสาร (ชื่อหน่วยงาน / โรงพยาบาล)</label>
+            <input id="pdfEditOrg" type="text" class="input" />
+          </div>
+          <div class="field">
+            <label>ชื่อรายงาน</label>
+            <input id="pdfEditTitle" type="text" class="input" />
+          </div>
+          <div class="field">
+            <label>วัน-เวลาที่ส่งออก</label>
+            <input id="pdfEditDate" type="text" class="input" />
+          </div>
+          <div class="field full-span">
+            <label>คำอธิบาย / ข้อความเพิ่มเติมใต้หัวข้อ</label>
+            <input id="pdfEditSubtitle" type="text" class="input" placeholder="เช่น รบกวนส่งใบแจ้งหนี้ภายใน..." />
+          </div>
+          <div class="field full-span">
+            <label>ข้อความหมายเหตุท้ายเอกสาร (ถ้ามี)</label>
+            <input id="pdfEditFooterNote" type="text" class="input" placeholder="เช่น ส่งเอกสารได้ที่กลุ่มงานเภสัชกรรม ชั้น 4..." />
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+            <span style="font-size:13px;font-weight:700;color:var(--text-title);">รายการที่จะแสดงใน PDF (<span id="pdfEditCountLbl">0</span> รายการ)</span>
+            <span style="font-size:12px;color:var(--text-muted);">แก้ไขข้อความในตาราง หรือกด ✕ เพื่อตัดบางรายการออกจากไฟล์ PDF นี้ได้</span>
+          </div>
+          <div class="pdf-edit-table-wrap">
+            <table class="pdf-edit-table">
+              <thead id="pdfEditTableHead"></thead>
+              <tbody id="pdfEditTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="pdf-modal-foot">
+        <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:220px;">
+          <label for="pdfEditFileName" style="font-size:12.5px;font-weight:600;color:var(--text-muted);white-space:nowrap;">ชื่อไฟล์:</label>
+          <input id="pdfEditFileName" type="text" class="input" style="padding:6px 10px;font-size:13px;" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" onclick="closeTrackingPdfModal()" class="btn">ยกเลิก</button>
+          <button type="button" id="btnConfirmSavePdf" onclick="confirmExportTrackingPdf()" class="btn btn-green">💾 บันทึกเป็น PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ข้อมูลที่เซิร์ฟเวอร์ฝังมาให้ทันทีในรอบแรก (ลดเวลาโหลดซ้ำ) -->
   <script id="initPayload" type="application/json"><?!= initialJson ?></script>
 
@@ -1516,7 +1679,7 @@
       });
 
       if (typeof document.querySelectorAll === 'function') {
-        document.querySelectorAll('.tracking-status-col, .admin-pdf-btn').forEach(function(el) { el.remove(); });
+        document.querySelectorAll('.tracking-status-col, .admin-pdf-btn, #trackingPdfModal').forEach(function(el) { el.remove(); });
       }
 
       const titleEl = document.querySelector('.hero-banner h1');
@@ -2400,11 +2563,12 @@
       }
     }
 
-    async function exportTrackingPdf(type, btn) {
-      if (IS_TRACKING_ONLY) return;
+    let trackingPdfDraft = null;
+
+    function getTrackingPdfMeta(type) {
       const metaMap = {
         ship: {
-          title: '1. รายการยารอจัดส่ง',
+          title: 'รายงานติดตามสถานะ : 1. รายการยารอจัดส่ง',
           subtitle: 'รายการที่ยังไม่ได้รับยา (ชีต Log_PO คอลัมน์ K ว่าง)',
           filePrefix: '1_ยารอจัดส่ง',
           accent: '#b45309',
@@ -2412,7 +2576,7 @@
           isVmi: false
         },
         quote: {
-          title: '2. รายการรอใบเสนอราคา',
+          title: 'รายงานติดตามสถานะ : 2. รายการรอใบเสนอราคา',
           subtitle: 'รายการที่ยังไม่ได้รับใบเสนอราคา (ชีต Log_PO คอลัมน์ M ว่าง)',
           filePrefix: '2_รอใบเสนอราคา',
           accent: '#1d4ed8',
@@ -2420,7 +2584,7 @@
           isVmi: false
         },
         inv: {
-          title: '3. รายการรอใบแจ้งหนี้',
+          title: 'รายงานติดตามสถานะ : 3. รายการรอใบแจ้งหนี้',
           subtitle: 'รายการที่ยังไม่ได้รับใบแจ้งหนี้ (ชีต Log_PO คอลัมน์ N ว่าง)',
           filePrefix: '3_รอใบแจ้งหนี้',
           accent: '#be123c',
@@ -2428,7 +2592,7 @@
           isVmi: false
         },
         vmi: {
-          title: '4. รายการยา VMI รอจัดส่ง (ชีต VMI70)',
+          title: 'รายงานติดตามสถานะ : 4. รายการยา VMI รอจัดส่ง (ชีต VMI70)',
           subtitle: 'รายการยา VMI ที่ยังไม่มีบิล/รอจัดส่ง จากชีต VMI70',
           filePrefix: '4_ยาVMIรอจัดส่ง',
           accent: '#6d28d9',
@@ -2436,10 +2600,172 @@
           isVmi: true
         }
       };
+      return metaMap[type] || null;
+    }
 
-      const cfg = metaMap[type];
+    function exportTrackingPdf(type) {
+      if (IS_TRACKING_ONLY) return;
+      const cfg = getTrackingPdfMeta(type);
       if (!cfg) return;
-      const rows = (currentTrackingLists[type] || []).slice();
+      const sourceRows = (currentTrackingLists[type] || []).slice();
+      if (!sourceRows.length) {
+        alert('ไม่มีรายการสำหรับส่งออก PDF');
+        return;
+      }
+
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const beYear = now.getFullYear() + 543;
+      const dateStamp = beYear + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      const exportDateText = getTodayThaiDate() + ' เวลา ' + hh + ':' + mm + ' น.';
+
+      const draftRows = sourceRows.map(function(item) {
+        if (cfg.isVmi) {
+          const invVal = String(item.invoiceNo || '').trim();
+          const remVal = String(item.remark || '').trim();
+          return {
+            orderDate: String(item.orderDate || '-'),
+            code: String(item.code || '-'),
+            name: String(item.name || ''),
+            remark: remVal === '-' ? '' : remVal,
+            packing: String(item.packing || '-'),
+            unit: String(item.unit || '-'),
+            qty: fmtNum(item.qty),
+            price: fmtNum(item.price, 2),
+            total: fmtNum(item.total, 2),
+            invoiceNo: (invVal && invVal !== '-') ? invVal : '-'
+          };
+        } else {
+          const noteParts = [];
+          const remVal = String(item.remark || '').trim();
+          if (remVal && remVal !== '-') noteParts.push(remVal);
+          if (/^https?:\/\//i.test(item.poUrl)) noteParts.push('มี PO');
+          if (/^https?:\/\//i.test(item.billUrl)) noteParts.push('มีบิลยา');
+          return {
+            orderDate: String(item.orderDate || '-'),
+            name: String(item.name || ''),
+            packing: String(item.packing || '-'),
+            qty: fmtNum(item.qty),
+            total: fmtNum(item.total, 2),
+            note: noteParts.length ? noteParts.join(' • ') : '-'
+          };
+        }
+      });
+
+      trackingPdfDraft = {
+        type: type,
+        cfg: cfg,
+        rows: draftRows,
+        query: currentTrackingLists.query || ''
+      };
+
+      document.getElementById('pdfEditOrg').value = 'ร.พ.เจริญกรุงประชารักษ์ กลุ่มงานเภสัชกรรม ชั้น 4 ตึกอนุสรณ์ 20 ปี TEL : 02-289-7843';
+      document.getElementById('pdfEditTitle').value = cfg.title;
+      document.getElementById('pdfEditDate').value = exportDateText;
+      document.getElementById('pdfEditSubtitle').value = cfg.subtitle;
+      document.getElementById('pdfEditFooterNote').value = '';
+      document.getElementById('pdfEditFileName').value = cfg.filePrefix + '_' + dateStamp + '.pdf';
+
+      renderTrackingPdfModalRows();
+      const modal = document.getElementById('trackingPdfModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function renderTrackingPdfModalRows() {
+      if (!trackingPdfDraft) return;
+      const cfg = trackingPdfDraft.cfg;
+      const rows = trackingPdfDraft.rows;
+      const countLbl = document.getElementById('pdfEditCountLbl');
+      if (countLbl) countLbl.textContent = rows.length;
+      const saveBtn = document.getElementById('btnConfirmSavePdf');
+      if (saveBtn) saveBtn.disabled = rows.length === 0;
+
+      const thead = document.getElementById('pdfEditTableHead');
+      const tbody = document.getElementById('pdfEditTableBody');
+      if (!thead || !tbody) return;
+
+      if (cfg.isVmi) {
+        thead.innerHTML = '<tr>' +
+          '<th style="width:42px;">ลำดับ</th>' +
+          '<th style="min-width:92px;">วันที่สั่ง</th>' +
+          '<th style="min-width:80px;">รหัส</th>' +
+          '<th style="min-width:190px;">รายการยา</th>' +
+          '<th style="min-width:74px;">Packing</th>' +
+          '<th style="min-width:60px;">หน่วย</th>' +
+          '<th style="min-width:66px;">จำนวน</th>' +
+          '<th style="min-width:80px;">ราคา/หน่วย</th>' +
+          '<th style="min-width:86px;">รวมเงิน</th>' +
+          '<th style="min-width:86px;">ใบแจ้งหนี้</th>' +
+          '<th style="min-width:110px;">หมายเหตุ</th>' +
+          '<th style="width:40px;">ลบ</th>' +
+        '</tr>';
+        tbody.innerHTML = rows.length
+          ? rows.map(function(r, i) {
+              return '<tr>' +
+                '<td class="text-center" style="font-weight:600;">' + (i + 1) + '</td>' +
+                '<td><input type="text" class="pdf-cell-input" value="' + esc(r.orderDate) + '" oninput="updatePdfDraftField(' + i + ',\'orderDate\',this.value)" /></td>' +
+                '<td><input type="text" class="pdf-cell-input" value="' + esc(r.code) + '" oninput="updatePdfDraftField(' + i + ',\'code\',this.value)" /></td>' +
+                '<td><input type="text" class="pdf-cell-input" value="' + esc(r.name) + '" oninput="updatePdfDraftField(' + i + ',\'name\',this.value)" /></td>' +
+                '<td><input type="text" class="pdf-cell-input text-center" value="' + esc(r.packing) + '" oninput="updatePdfDraftField(' + i + ',\'packing\',this.value)" /></td>' +
+                '<td><input type="text" class="pdf-cell-input text-center" value="' + esc(r.unit) + '" oninput="updatePdfDraftField(' + i + ',\'unit\',this.value)" /></td>' +
+                '<td><input type="text" class="pdf-cell-input text-right" value="' + esc(r.qty) + '" oninput="updatePdfDraftField(' + i + ',\'qty\',this.value)" /></td>' +
+                '<td><input type="text" class="pdf-cell-input text-right" value="' + esc(r.price) + '" oninput="updatePdfDraftField(' + i + ',\'price\',this.value)" /></td>' +
+                '<td><input type="text" class="pdf-cell-input text-right" value="' + esc(r.total) + '" oninput="updatePdfDraftField(' + i + ',\'total\',this.value)" /></td>' +
+                '<td><input type="text" class="pdf-cell-input text-center" value="' + esc(r.invoiceNo) + '" oninput="updatePdfDraftField(' + i + ',\'invoiceNo\',this.value)" /></td>' +
+                '<td><input type="text" class="pdf-cell-input" value="' + esc(r.remark) + '" placeholder="หมายเหตุ..." oninput="updatePdfDraftField(' + i + ',\'remark\',this.value)" /></td>' +
+                '<td class="text-center"><button type="button" class="btn-del-x" title="ตัดรายการนี้ออกจาก PDF" onclick="removePdfDraftRow(' + i + ')">✕</button></td>' +
+              '</tr>';
+            }).join('')
+          : '<tr><td colspan="12" class="text-center" style="padding:18px;color:var(--text-muted);">ไม่มีรายการเหลือสำหรับส่งออก</td></tr>';
+      } else {
+        thead.innerHTML = '<tr>' +
+          '<th style="width:44px;">ลำดับ</th>' +
+          '<th style="min-width:128px;">วัน-เวลาที่สั่ง</th>' +
+          '<th style="min-width:210px;">รายการยา</th>' +
+          '<th style="min-width:78px;">Packing</th>' +
+          '<th style="min-width:68px;">จำนวน</th>' +
+          '<th style="min-width:92px;">รวมเงิน (บาท)</th>' +
+          '<th style="min-width:155px;">หมายเหตุ / สถานะ</th>' +
+          '<th style="width:40px;">ลบ</th>' +
+        '</tr>';
+        tbody.innerHTML = rows.length
+          ? rows.map(function(r, i) {
+              return '<tr>' +
+                '<td class="text-center" style="font-weight:600;">' + (i + 1) + '</td>' +
+                '<td><input type="text" class="pdf-cell-input" value="' + esc(r.orderDate) + '" oninput="updatePdfDraftField(' + i + ',\'orderDate\',this.value)" /></td>' +
+                '<td><input type="text" class="pdf-cell-input" value="' + esc(r.name) + '" oninput="updatePdfDraftField(' + i + ',\'name\',this.value)" /></td>' +
+                '<td><input type="text" class="pdf-cell-input text-center" value="' + esc(r.packing) + '" oninput="updatePdfDraftField(' + i + ',\'packing\',this.value)" /></td>' +
+                '<td><input type="text" class="pdf-cell-input text-right" value="' + esc(r.qty) + '" oninput="updatePdfDraftField(' + i + ',\'qty\',this.value)" /></td>' +
+                '<td><input type="text" class="pdf-cell-input text-right" value="' + esc(r.total) + '" oninput="updatePdfDraftField(' + i + ',\'total\',this.value)" /></td>' +
+                '<td><input type="text" class="pdf-cell-input" value="' + esc(r.note) + '" oninput="updatePdfDraftField(' + i + ',\'note\',this.value)" /></td>' +
+                '<td class="text-center"><button type="button" class="btn-del-x" title="ตัดรายการนี้ออกจาก PDF" onclick="removePdfDraftRow(' + i + ')">✕</button></td>' +
+              '</tr>';
+            }).join('')
+          : '<tr><td colspan="8" class="text-center" style="padding:18px;color:var(--text-muted);">ไม่มีรายการเหลือสำหรับส่งออก</td></tr>';
+      }
+    }
+
+    function updatePdfDraftField(idx, field, val) {
+      if (!trackingPdfDraft || !trackingPdfDraft.rows[idx]) return;
+      trackingPdfDraft.rows[idx][field] = val;
+    }
+
+    function removePdfDraftRow(idx) {
+      if (!trackingPdfDraft) return;
+      trackingPdfDraft.rows.splice(idx, 1);
+      renderTrackingPdfModalRows();
+    }
+
+    function closeTrackingPdfModal() {
+      const modal = document.getElementById('trackingPdfModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function confirmExportTrackingPdf() {
+      if (IS_TRACKING_ONLY || !trackingPdfDraft) return;
+      const cfg = trackingPdfDraft.cfg;
+      const rows = trackingPdfDraft.rows;
       if (!rows.length) {
         alert('ไม่มีรายการสำหรับส่งออก PDF');
         return;
@@ -2449,20 +2775,22 @@
         return;
       }
 
+      const btn = document.getElementById('btnConfirmSavePdf');
       const origText = btn ? btn.textContent : '';
       if (btn) {
         btn.disabled = true;
         btn.textContent = '⏳ กำลังสร้าง PDF...';
       }
 
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      const beYear = now.getFullYear() + 543;
-      const dateStamp = beYear + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-      const exportDateText = getTodayThaiDate() + ' เวลา ' + hh + ':' + mm + ' น.';
-      const grandTotal = rows.reduce(function(sum, item) { return sum + parseNum(item.total); }, 0);
-      const filterNote = currentTrackingLists.query ? (' | ตัวกรอง: "' + esc(currentTrackingLists.query) + '"') : '';
+      const orgText = (document.getElementById('pdfEditOrg').value || '').trim();
+      const titleText = (document.getElementById('pdfEditTitle').value || '').trim();
+      const dateText = (document.getElementById('pdfEditDate').value || '').trim();
+      const subtitleText = (document.getElementById('pdfEditSubtitle').value || '').trim();
+      const footerNoteText = (document.getElementById('pdfEditFooterNote').value || '').trim();
+      let fileName = (document.getElementById('pdfEditFileName').value || '').trim() || (cfg.filePrefix + '.pdf');
+      if (!/\.pdf$/i.test(fileName)) fileName += '.pdf';
+
+      const filterNote = trackingPdfDraft.query ? (' | ตัวกรอง: "' + esc(trackingPdfDraft.query) + '"') : '';
 
       const tableStyle = 'width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;font-variant-numeric:tabular-nums;';
       const thStyle = 'border:1px solid #334155;background:#f1f5f9;color:#0f172a;font-weight:700;padding:6px 5px;text-align:center;line-height:1.25;';
@@ -2503,11 +2831,10 @@
 
       const rowHtmlList = rows.map(function(item, idx) {
         if (cfg.isVmi) {
-          const remarkHtml = item.remark
-            ? '<div style="font-size:10.5px;color:#b45309;margin-top:2px;">* ' + esc(item.remark) + '</div>'
+          const remClean = String(item.remark || '').trim();
+          const remarkHtml = (remClean && remClean !== '-')
+            ? '<div style="font-size:10.5px;color:#b45309;margin-top:2px;">* ' + esc(remClean) + '</div>'
             : '';
-          const invVal = String(item.invoiceNo || '').trim();
-          const invCell = (invVal && invVal !== '-') ? esc(invVal) : '-';
           return (
             '<tr>' +
               '<td style="' + tdBase + 'text-align:center;">' + (idx + 1) + '</td>' +
@@ -2516,43 +2843,26 @@
               '<td style="' + tdBase + 'font-weight:600;">' + esc(item.name || '') + remarkHtml + '</td>' +
               '<td style="' + tdBase + 'text-align:center;">' + esc(item.packing || '-') + '</td>' +
               '<td style="' + tdBase + 'text-align:center;">' + esc(item.unit || '-') + '</td>' +
-              '<td style="' + tdBase + 'text-align:right;font-weight:600;">' + fmtNum(item.qty) + '</td>' +
-              '<td style="' + tdBase + 'text-align:right;">' + fmtNum(item.price, 2) + '</td>' +
-              '<td style="' + tdBase + 'text-align:right;font-weight:700;">' + fmtNum(item.total, 2) + '</td>' +
-              '<td style="' + tdBase + 'text-align:center;font-size:10.5px;">' + invCell + '</td>' +
+              '<td style="' + tdBase + 'text-align:right;font-weight:600;">' + esc(item.qty || '-') + '</td>' +
+              '<td style="' + tdBase + 'text-align:right;">' + esc(item.price || '-') + '</td>' +
+              '<td style="' + tdBase + 'text-align:right;font-weight:700;">' + esc(item.total || '-') + '</td>' +
+              '<td style="' + tdBase + 'text-align:center;font-size:10.5px;">' + esc(item.invoiceNo || '-') + '</td>' +
             '</tr>'
           );
         } else {
-          const noteParts = [];
-          if (item.remark) noteParts.push(esc(item.remark));
-          if (/^https?:\/\//i.test(item.poUrl)) noteParts.push('มี PO');
-          if (/^https?:\/\//i.test(item.billUrl)) noteParts.push('มีบิลยา');
-          const noteText = noteParts.length ? noteParts.join(' • ') : '-';
           return (
             '<tr>' +
               '<td style="' + tdBase + 'text-align:center;">' + (idx + 1) + '</td>' +
               '<td style="' + tdBase + 'font-size:11px;">' + esc(item.orderDate || '-') + '</td>' +
               '<td style="' + tdBase + 'font-weight:600;">' + esc(item.name || '') + '</td>' +
               '<td style="' + tdBase + 'text-align:center;">' + esc(item.packing || '-') + '</td>' +
-              '<td style="' + tdBase + 'text-align:right;font-weight:600;">' + fmtNum(item.qty) + '</td>' +
-              '<td style="' + tdBase + 'text-align:right;font-weight:700;">' + fmtNum(item.total, 2) + '</td>' +
-              '<td style="' + tdBase + 'font-size:11px;color:#334155;">' + noteText + '</td>' +
+              '<td style="' + tdBase + 'text-align:right;font-weight:600;">' + esc(item.qty || '-') + '</td>' +
+              '<td style="' + tdBase + 'text-align:right;font-weight:700;">' + esc(item.total || '-') + '</td>' +
+              '<td style="' + tdBase + 'font-size:11px;color:#334155;">' + esc(item.note || '-') + '</td>' +
             '</tr>'
           );
         }
       });
-
-      const summaryRowHtml = cfg.isVmi
-        ? '<tr>' +
-            '<td colspan="8" style="' + tdBase + 'text-align:right;font-weight:700;background:#f8fafc;">รวมทั้งสิ้น (' + rows.length + ' รายการ)</td>' +
-            '<td style="' + tdBase + 'text-align:right;font-weight:700;background:#f8fafc;color:#15803d;">' + fmtNum(grandTotal, 2) + '</td>' +
-            '<td style="' + tdBase + 'background:#f8fafc;"></td>' +
-          '</tr>'
-        : '<tr>' +
-            '<td colspan="5" style="' + tdBase + 'text-align:right;font-weight:700;background:#f8fafc;">รวมทั้งสิ้น (' + rows.length + ' รายการ)</td>' +
-            '<td style="' + tdBase + 'text-align:right;font-weight:700;background:#f8fafc;color:#15803d;">' + fmtNum(grandTotal, 2) + '</td>' +
-            '<td style="' + tdBase + 'background:#f8fafc;"></td>' +
-          '</tr>';
 
       const wrap = document.createElement('div');
       wrap.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#ffffff;z-index:-1;font-family:\'Sarabun\',\'Leelawadee UI\',\'Noto Sans Thai\',sans-serif;color:#0f172a;';
@@ -2561,7 +2871,6 @@
       try {
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
 
-        // วัดความสูงจริงของแต่ละแถวเพื่อแบ่งหน้าโดยไม่ตัดครึ่งแถว
         const measureBox = document.createElement('div');
         measureBox.style.cssText = 'width:794px;padding:0 26px;';
         measureBox.innerHTML = '<table style="' + tableStyle + '">' + colgroupHtml + theadHtml + '<tbody>' + rowHtmlList.join('') + '</tbody></table>';
@@ -2572,8 +2881,8 @@
         wrap.removeChild(measureBox);
 
         const pageChunks = [];
-        const firstPageBudget = 790;
-        const nextPageBudget = 870;
+        const firstPageBudget = 800;
+        const nextPageBudget = 880;
         let curChunk = [];
         let curH = 0;
 
@@ -2605,35 +2914,39 @@
           const headerHtml = p === 0
             ? '<div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid ' + cfg.accent + ';padding-bottom:10px;margin-bottom:12px;">' +
                 '<div>' +
-                  '<div style="font-size:13px;font-weight:700;color:#334155;">ร.พ.เจริญกรุงประชารักษ์ กลุ่มงานเภสัชกรรม ชั้น 4 ตึกอนุสรณ์ 20 ปี TEL : 02-289-7843</div>' +
-                  '<div style="font-size:18px;font-weight:700;color:' + cfg.accent + ';margin-top:4px;">รายงานติดตามสถานะ : ' + esc(cfg.title) + '</div>' +
-                  '<div style="font-size:12px;color:#475569;margin-top:2px;">' + esc(cfg.subtitle) + '</div>' +
+                  (orgText ? '<div style="font-size:13px;font-weight:700;color:#334155;">' + esc(orgText) + '</div>' : '') +
+                  (titleText ? '<div style="font-size:18px;font-weight:700;color:' + cfg.accent + ';margin-top:4px;">' + esc(titleText) + '</div>' : '') +
+                  (subtitleText ? '<div style="font-size:12px;color:#475569;margin-top:2px;">' + esc(subtitleText) + '</div>' : '') +
                 '</div>' +
                 '<div style="text-align:right;font-size:11.5px;color:#475569;white-space:nowrap;">' +
                   '<div>หน้า ' + (p + 1) + ' / ' + totalPages + '</div>' +
-                  '<div style="margin-top:3px;font-weight:600;color:#0f172a;">' + esc(exportDateText) + '</div>' +
+                  (dateText ? '<div style="margin-top:3px;font-weight:600;color:#0f172a;">' + esc(dateText) + '</div>' : '') +
                 '</div>' +
               '</div>' +
               '<div style="display:flex;justify-content:space-between;align-items:center;background:' + cfg.bg + ';border:1px solid #cbd5e1;border-radius:8px;padding:7px 12px;margin-bottom:12px;font-size:12.5px;">' +
                 '<div><strong>จำนวนรายการ:</strong> ' + rows.length + ' รายการ' + filterNote + '</div>' +
-                '<div><strong>ยอดรวมทั้งหมด:</strong> <span style="color:#15803d;font-weight:700;">' + fmtNum(grandTotal, 2) + ' บาท</span></div>' +
               '</div>'
             : '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid ' + cfg.accent + ';padding-bottom:6px;margin-bottom:10px;font-size:12.5px;">' +
-                '<div style="font-weight:700;color:' + cfg.accent + ';">รายงานติดตามสถานะ : ' + esc(cfg.title) + ' (ต่อ)</div>' +
-                '<div style="color:#475569;">หน้า ' + (p + 1) + ' / ' + totalPages + ' • ' + esc(exportDateText) + '</div>' +
+                '<div style="font-weight:700;color:' + cfg.accent + ';">' + esc(titleText) + ' (ต่อ)</div>' +
+                '<div style="color:#475569;">หน้า ' + (p + 1) + ' / ' + totalPages + (dateText ? ' • ' + esc(dateText) : '') + '</div>' +
               '</div>';
 
-          const footerHtml = '<div style="margin-top:12px;display:flex;justify-content:space-between;font-size:10.5px;color:#64748b;">' +
-            '<span>ส่งออกจากระบบสั่งยา "องค์การเภสัชกรรม [CKP]"</span>' +
-            '<span>หน้า ' + (p + 1) + ' / ' + totalPages + '</span>' +
-          '</div>';
+          const customFooterNoteHtml = (isLast && footerNoteText)
+            ? '<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:#f8fafc;border:1px solid #cbd5e1;font-size:12px;color:#0f172a;font-weight:600;">' + esc(footerNoteText) + '</div>'
+            : '';
+
+          const footerHtml = customFooterNoteHtml +
+            '<div style="margin-top:12px;display:flex;justify-content:space-between;font-size:10.5px;color:#64748b;">' +
+              '<span>ส่งออกจากระบบสั่งยา "องค์การเภสัชกรรม [CKP]"</span>' +
+              '<span>หน้า ' + (p + 1) + ' / ' + totalPages + '</span>' +
+            '</div>';
 
           pageEl.innerHTML =
             headerHtml +
             '<table style="' + tableStyle + '">' +
               colgroupHtml +
               theadHtml +
-              '<tbody>' + pageChunks[p].join('') + (isLast ? summaryRowHtml : '') + '</tbody>' +
+              '<tbody>' + pageChunks[p].join('') + '</tbody>' +
             '</table>' +
             footerHtml;
 
@@ -2660,19 +2973,19 @@
 
         const dataUri = pdf.output('datauristring');
         const base64 = dataUri ? dataUri.split(',')[1] : '';
-        const fileName = cfg.filePrefix + '_' + dateStamp + '.pdf';
         if (base64) {
           triggerPdfDownload(base64, fileName);
         } else {
           pdf.save(fileName);
         }
+        closeTrackingPdfModal();
       } catch (err) {
         alert('ส่งออก PDF ไม่สำเร็จ: ' + (err && err.message ? err.message : err));
       } finally {
         wrap.remove();
         if (btn) {
-          btn.disabled = (currentTrackingLists[type] || []).length === 0;
-          btn.textContent = origText || '📄 ส่งออก PDF';
+          btn.disabled = !trackingPdfDraft || trackingPdfDraft.rows.length === 0;
+          btn.textContent = origText || '💾 บันทึกเป็น PDF';
         }
       }
     }
