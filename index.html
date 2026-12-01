@@ -586,56 +586,6 @@
     }
     .doc-pill-link.bill { color: var(--green); }
 
-    .tracking-share-box {
-      display: inline-flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 6px 12px;
-      border-radius: 12px;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      font-size: 12.5px;
-      color: #1e40af;
-    }
-    .tracking-only-mode .tracking-share-box { display: none !important; }
-    .tracking-share-label { font-weight: 700; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-    .tracking-share-url {
-      max-width: 200px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-size: 12px;
-      color: var(--blue);
-      text-decoration: underline;
-      font-weight: 600;
-    }
-    .tracking-share-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 10px;
-      border-radius: 8px;
-      border: 1px solid #93c5fd;
-      background: #ffffff;
-      color: #1d4ed8;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      transition: background 0.15s ease;
-      white-space: nowrap;
-    }
-    .tracking-share-btn:hover { background: #dbeafe; }
-    .tracking-share-btn.primary {
-      background: var(--blue);
-      border-color: var(--blue);
-      color: #ffffff;
-    }
-    .tracking-share-btn.primary:hover { background: #1d4ed8; }
-    .tracking-share-btn.icon { padding: 4px 7px; color: var(--text-muted); border-color: #dbe3ef; }
-
     @media (max-width: 960px) {
       .sidebar {
         position: sticky;
@@ -775,15 +725,6 @@
       .tracking-top-card {
         padding: 13px 14px !important;
         gap: 10px !important;
-      }
-      .tracking-share-box {
-        width: 100%;
-        justify-content: space-between;
-        padding: 8px 10px;
-      }
-      .tracking-share-btn {
-        padding: 6px 10px;
-        font-size: 12.5px;
       }
       .mobile-filter-bar {
         width: 100%;
@@ -1193,8 +1134,7 @@
             <span style="font-size:16px; font-weight:700; color:var(--text-title);">ติดตามสถานะการสั่งยา (ชีต Log_PO)</span>
             <div id="trackingSummaryMsg" style="font-size:12.5px; color:var(--text-muted); margin-top:2px;">แสดงเฉพาะรายการที่ยังรอดำเนินการ</div>
           </div>
-          <div id="trackingShareBox" class="tracking-share-box"></div>
-          <input id="trackingSearch" type="text" oninput="renderTracking()" placeholder="ค้นหาชื่อยา..." class="input" style="width:210px; padding:7px 12px; font-size:13px;" />
+          <input id="trackingSearch" type="text" oninput="renderTracking()" placeholder="ค้นหาชื่อยา..." class="input" style="width:240px; padding:7px 12px; font-size:13px;" />
         </div>
 
         <div id="trackingQuickNav" class="tracking-quick-nav" aria-label="สรุปรายการรอดำเนินการ">
@@ -1633,105 +1573,6 @@
       if (tVmi && !tVmi.classList.contains('hidden')) renderVmiDashboard();
     }
 
-    const WEBAPP_URL_STORAGE_KEY = 'ck_po_webapp_url_v1';
-    let capturedBaseAppUrl = '';
-
-    function normalizeBaseAppUrl(rawUrl) {
-      const s = String(rawUrl || '').trim();
-      if (!/^https?:\/\//i.test(s)) return '';
-      if (/googleusercontent\.com/i.test(s)) return '';
-      return s.split('#')[0].split('?')[0];
-    }
-
-    function captureAppUrl(candidate) {
-      const clean = normalizeBaseAppUrl(candidate);
-      if (!clean) return;
-      capturedBaseAppUrl = clean;
-      try { localStorage.setItem(WEBAPP_URL_STORAGE_KEY, clean); } catch (e) {}
-      renderTrackingShareBox();
-    }
-
-    function getTrackingShareUrl() {
-      let base = capturedBaseAppUrl;
-      if (!base) {
-        try { base = normalizeBaseAppUrl(localStorage.getItem(WEBAPP_URL_STORAGE_KEY)); } catch (e) {}
-      }
-      if (!base && document.referrer) {
-        const ref = normalizeBaseAppUrl(document.referrer);
-        if (/script\.google\.com\/macros\/s\/[^/]+\/(exec|dev)/i.test(ref)) base = ref;
-      }
-      if (!base && typeof window !== 'undefined' && window.location && /^https?:$/i.test(window.location.protocol)) {
-        const loc = normalizeBaseAppUrl(window.location.href);
-        if (loc) base = loc;
-      }
-      return base ? (base + '?view=tracking') : '';
-    }
-
-    function renderTrackingShareBox() {
-      const box = document.getElementById('trackingShareBox');
-      if (!box || IS_TRACKING_ONLY) return;
-      const url = getTrackingShareUrl();
-      if (url) {
-        box.innerHTML =
-          '<span class="tracking-share-label" title="' + esc(url) + '">📱 ลิงก์มือถือ (ดูอย่างเดียว)</span>' +
-          '<a href="' + esc(url) + '" target="_blank" class="tracking-share-btn" title="' + esc(url) + '">เปิด ↗</a>' +
-          '<button type="button" onclick="copyTrackingShareUrl(this)" class="tracking-share-btn primary" title="' + esc(url) + '">📋 คัดลอกลิงก์</button>' +
-          '<button type="button" onclick="editTrackingShareUrl()" class="tracking-share-btn icon" title="แก้ไขลิงก์เว็บแอป">✏️</button>';
-      } else {
-        box.innerHTML =
-          '<span class="tracking-share-label">📱 ลิงก์มือถือ (ดูอย่างเดียว)</span>' +
-          '<button type="button" onclick="editTrackingShareUrl()" class="tracking-share-btn primary">🔗 วางลิงก์เว็บแอป</button>';
-      }
-    }
-
-    function copyTrackingShareUrl(btn) {
-      const url = getTrackingShareUrl();
-      if (!url) {
-        editTrackingShareUrl();
-        return;
-      }
-      const markCopied = function() {
-        if (!btn) return;
-        const orig = btn.textContent;
-        btn.textContent = '✓ คัดลอกแล้ว';
-        setTimeout(function() { btn.textContent = orig; }, 1800);
-      };
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        navigator.clipboard.writeText(url).then(markCopied).catch(function() {
-          window.prompt('คัดลอกลิงก์นี้:', url);
-        });
-      } else {
-        try {
-          const ta = document.createElement('textarea');
-          ta.value = url;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-          markCopied();
-        } catch (e) {
-          window.prompt('คัดลอกลิงก์นี้:', url);
-        }
-      }
-    }
-
-    function editTrackingShareUrl() {
-      const cur = getTrackingShareUrl().replace(/\?view=tracking$/i, '');
-      const input = window.prompt(
-        'วางลิงก์เว็บแอป Google Apps Script (ลงท้ายด้วย /exec)\nระบบจะเติม ?view=tracking ให้โดยอัตโนมัติ:',
-        cur || 'https://script.google.com/macros/s/.../exec'
-      );
-      if (input === null) return;
-      const clean = normalizeBaseAppUrl(input);
-      if (!clean) {
-        alert('กรุณาวางลิงก์ที่ขึ้นต้นด้วย https://');
-        return;
-      }
-      captureAppUrl(clean);
-    }
-
     function loadInitialData(forceRefresh) {
       if (typeof google === 'undefined' || !google.script || !google.script.run) return;
       const btn = document.getElementById('refreshDataBtn');
@@ -1741,7 +1582,6 @@
 
       google.script.run
         .withSuccessHandler(function(res) {
-          if (res && (res.appUrl || res.webAppUrl)) captureAppUrl(res.appUrl || res.webAppUrl);
           if (!IS_TRACKING_ONLY) saveLocalCache(res);
           const sec = res && res.serverMs ? (res.serverMs / 1000).toFixed(2) : '0.1';
           const tag = res && res.fromCache ? ('⚡ พร้อมใช้งาน (' + sec + ' วิ)') : ('✓ อัปเดตล่าสุดแล้ว (' + sec + ' วิ)');
@@ -1773,7 +1613,6 @@
           if (btn) { btn.disabled = false; btn.textContent = '🌐 อัปเดตหน้าเว็บ'; }
           const kb = res && res.bytes ? (res.bytes / 1024).toFixed(1) : '-';
           const appUrl = res && res.appUrl ? res.appUrl : '';
-          if (appUrl) captureAppUrl(appUrl);
           if (banner) {
             const linkHtml = /^https?:\/\//i.test(appUrl)
               ? '<a href="' + esc(appUrl) + '" target="_top" class="btn btn-green" style="text-decoration:none;padding:6px 14px;font-size:13px;">เปิดหน้าเว็บใหม่ทันที</a>'
@@ -1790,7 +1629,6 @@
     }
 
     function finishBootstrap(parsed) {
-      if (parsed && (parsed.appUrl || parsed.webAppUrl)) captureAppUrl(parsed.appUrl || parsed.webAppUrl);
       let hasPreloaded = false;
       if (parsed && (parsed.sheets || parsed.log)) {
         hasPreloaded = true;
@@ -1813,7 +1651,6 @@
         loadInitialData(false);
       }
 
-      renderTrackingShareBox();
       if (IS_TRACKING_ONLY) renderTracking();
     }
 
@@ -2327,7 +2164,6 @@
     }
 
     function renderTracking() {
-      renderTrackingShareBox();
       const qEl = document.getElementById('trackingSearch');
       const query = (qEl ? qEl.value : '').toLowerCase().trim();
       const baseRows = logRows.slice().reverse().filter(function(item) {
