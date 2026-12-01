@@ -1519,8 +1519,15 @@
         document.querySelectorAll('.tracking-status-col, .admin-pdf-btn').forEach(function(el) { el.remove(); });
       }
 
+      const titleEl = document.querySelector('.hero-banner h1');
+      if (titleEl) titleEl.textContent = 'ตามงาน รพ.เจริญกรุงประชารักษ์';
+      document.title = 'ตามงาน รพ.เจริญกรุงประชารักษ์';
+
       const sub = document.getElementById('heroSubtitle');
-      if (sub) sub.textContent = 'ติดตามสถานะการสั่งยา (ดูได้อย่างเดียว) • by Arissara.k';
+      if (sub) {
+        sub.textContent = '';
+        sub.style.display = 'none';
+      }
 
       const actions = document.getElementById('heroActions');
       if (actions) {
