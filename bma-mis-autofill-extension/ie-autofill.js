@@ -784,47 +784,32 @@
 
   function runAutoFill(stepOverride, isSilent) {
     var item = getSelectedItem();
-    if (!item) {
+    if (!item && !stepOverride) {
       if (!isSilent) alert('กรุณาเลือกรายการยาจาก Google Sheet ก่อนครับ');
       return;
     }
-    var rec = isItemAlreadyRecorded(item);
-    var allowStep = stepOverride === 7 || stepOverride === 8 || (!stepOverride && isIePageStep7Or8());
-    if (rec && !allowStep) {
+    if (!stepOverride && !isIePageStep7Or8()) {
       if (!isSilent) {
-        alert('มีประวัติการลงข้อมูลแล้ว\n\nรายการ [' + item.code + '] มีรหัสจัดซื้อ / ใบสั่งซื้อ / ใบตรวจรับ ครบแล้ว\nห้ามลงข้อมูลซ้ำในขั้นตอนที่ 1-6 (สามารถกดปุ่ม 7.กรรมการ หรือ 8.ใบตรวจรับ ได้ตามปกติ)');
+        var stInfo = document.getElementById('bma-ie-status');
+        if (stInfo) stInfo.innerHTML = 'เปิดใช้งานเฉพาะขั้นตอนที่ 7 (กรรมการ ข้อ 12) และขั้นตอนที่ 8 (พิมพ์ใบตรวจรับ ข้อ 13)';
       }
       return;
     }
     var count = 0;
-    if (stepOverride) {
-      if (stepOverride === 1) count += fillStep1(item);
-      if (stepOverride === 2) count += fillStep2(item);
-      if (stepOverride === 3) count += fillStep3(item);
-      if (stepOverride === 4) count += fillStep4(item);
-      if (stepOverride === 5) count += fillStep5(item);
-      if (stepOverride === 6) count += fillStep6(item);
-      if (stepOverride === 7) count += fillStep7(item);
-      if (stepOverride === 8) count += fillStep8(item);
-    } else if (rec) {
+    if (stepOverride === 7) {
       count += fillStep7(item);
+    } else if (stepOverride === 8) {
       count += fillStep8(item);
     } else {
-      count += fillStep1(item);
-      count += fillStep2(item);
-      count += fillStep3(item);
-      count += fillStep4(item);
-      count += fillStep5(item);
-      count += fillStep6(item);
       count += fillStep7(item);
       count += fillStep8(item);
     }
     var st = document.getElementById('bma-ie-status');
     if (count > 0) {
       highlightIeApprovalButtons();
-      if (st) st.innerHTML = '[สำเร็จ] กรอกอัตโนมัติ [' + item.code + '] แล้ว (' + count + ' จุด) • รอคุณกด [บันทึก]';
+      if (st) st.innerHTML = '[สำเร็จ] กรอกอัตโนมัติ ' + (item ? '[' + item.code + '] ' : '') + 'แล้ว (' + count + ' จุด) • รอคุณกด [บันทึก]';
     } else if (!isSilent && st) {
-      st.innerHTML = '[ไม่พบช่อง] ไม่พบช่องที่ต้องกรอกในหน้านี้';
+      st.innerHTML = '[ไม่พบช่อง] ไม่พบช่องของขั้น 7 หรือ 8 ในหน้านี้';
     }
   }
 
@@ -1099,7 +1084,7 @@
     '<div id="bma-ie-header" style="background:#1d4ed8;color:#ffffff;padding:8px 10px;border-radius:7px;margin-bottom:9px;cursor:move;" title="ลากแถบนี้เพื่อย้ายตำแหน่งแผงควบคุม">' +
       '<table class="bma-ie-tbl-tight"><tr>' +
         '<td style="color:#ffffff;font-size:14.5px;font-weight:700;">' +
-          'BMA MIS &amp; MIS2 <span style="font-size:11px;font-weight:600;background:#2563eb;color:#ffffff;padding:2px 6px;border-radius:4px;margin-left:4px;">ARISSARA.K v2.4</span>' +
+          'BMA MIS &amp; MIS2 <span style="font-size:11px;font-weight:600;background:#2563eb;color:#ffffff;padding:2px 6px;border-radius:4px;margin-left:4px;">ARISSARA.K v2.5</span>' +
         '</td>' +
         '<td style="width:94px;text-align:right;">' +
           '<button id="bma-ie-sync" type="button" style="background:#3b82f6;color:#ffffff;border:none;padding:4px 9px;font-size:12px;margin-right:4px;">ซิงค์</button>' +
@@ -1111,16 +1096,16 @@
     '<div id="bma-ie-body">' +
       '<div style="background:#e2e8f0;padding:4px;border-radius:8px;margin-bottom:9px;">' +
         '<table class="bma-ie-tbl" style="margin-bottom:0;"><tr>' +
-          '<td class="bma-ie-pr6"><button id="bma-ie-tab-pur" type="button" style="width:100%;padding:8px 4px;border:none;font-size:13px;">จัดซื้อ/ตรวจรับ (8 ขั้น)</button></td>' +
-          '<td><button id="bma-ie-tab-pay" type="button" style="width:100%;padding:8px 4px;border:none;font-size:13px;">ข้อมูลเบิกจ่าย MIS2</button></td>' +
+          '<td class="bma-ie-pr6"><button id="bma-ie-tab-pur" type="button" style="width:100%;padding:8px 4px;border:none;font-size:14px;">ตรวจรับ (ขั้น 7-8)</button></td>' +
+          '<td><button id="bma-ie-tab-pay" type="button" style="width:100%;padding:8px 4px;border:none;font-size:14px;">ข้อมูลเบิกจ่าย MIS2</button></td>' +
         '</tr></table>' +
       '</div>' +
 
       '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:7px;padding:8px 9px;margin-bottom:8px;">' +
         '<table class="bma-ie-tbl-tight" style="margin-bottom:5px;"><tr>' +
-          '<td style="color:#1e3a8a;font-weight:700;font-size:12.5px;">ปีงบประมาณ &amp; ไฟล์ปลายทาง</td>' +
-          '<td style="width:130px;text-align:right;">' +
-            '<button id="bma-ie-fy-toggle" type="button" style="background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd;padding:3px 8px;font-size:11.5px;">+ เพิ่มปีงบ / ตั้งค่า</button>' +
+          '<td style="color:#1e3a8a;font-weight:700;font-size:13.5px;">ปีงบประมาณ &amp; ไฟล์ปลายทาง</td>' +
+          '<td style="width:142px;text-align:right;">' +
+            '<button id="bma-ie-fy-toggle" type="button" style="background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd;padding:3px 8px;font-size:12.5px;">+ เพิ่มปีงบ / ตั้งค่า</button>' +
           '</td>' +
         '</tr></table>' +
         '<select id="bma-ie-fy-select" style="border-color:#93c5fd;font-weight:600;color:#1e3a8a;"></select>' +
@@ -1128,12 +1113,12 @@
           '<div class="bma-ie-lbl">ปีงบประมาณ (เช่น 70, 71, 72):</div>' +
           '<table class="bma-ie-tbl"><tr>' +
             '<td class="bma-ie-pr6" style="width:90px;"><input id="bma-ie-cfg-fy" type="text" value="' + state.fiscalYear + '" /></td>' +
-            '<td><button id="bma-ie-add-next-fy" type="button" style="width:100%;padding:6px;background:#fff;color:#1d4ed8;border:1px solid #93c5fd;font-size:12px;">+ สร้างปีถัดไป</button></td>' +
+            '<td><button id="bma-ie-add-next-fy" type="button" style="width:100%;padding:6px;background:#fff;color:#1d4ed8;border:1px solid #93c5fd;font-size:13px;">+ สร้างปีถัดไป</button></td>' +
           '</tr></table>' +
           '<div class="bma-ie-lbl">ลิงก์/ID ไฟล์ Auto Crat-EGP:</div>' +
-          '<input id="bma-ie-cfg-ac" type="text" value="' + (curIeEntry.autocratSheetId || '') + '" placeholder="วางลิงก์หรือ ID Google Sheet..." style="margin-bottom:6px;font-size:12px;" />' +
+          '<input id="bma-ie-cfg-ac" type="text" value="' + (curIeEntry.autocratSheetId || '') + '" placeholder="วางลิงก์หรือ ID Google Sheet..." style="margin-bottom:6px;font-size:13px;" />' +
           '<div class="bma-ie-lbl">ลิงก์/ID ไฟล์ MISS:</div>' +
-          '<input id="bma-ie-cfg-miss" type="text" value="' + (curIeEntry.missSheetId || '') + '" placeholder="วางลิงก์หรือ ID Google Sheet..." style="margin-bottom:7px;font-size:12px;" />' +
+          '<input id="bma-ie-cfg-miss" type="text" value="' + (curIeEntry.missSheetId || '') + '" placeholder="วางลิงก์หรือ ID Google Sheet..." style="margin-bottom:7px;font-size:13px;" />' +
           '<button id="bma-ie-save-fy" type="button" class="bma-ie-actbtn" style="background:#1d4ed8;margin-bottom:0;">บันทึกปีงบ &amp; โหลดไฟล์ใหม่</button>' +
         '</div>' +
       '</div>' +
@@ -1143,22 +1128,18 @@
         '<select id="bma-ie-select" style="font-weight:600;"></select>' +
       '</div>' +
 
-      /* ===== MODE 1: จัดซื้อ/ตรวจรับ (8 ขั้นตอน) ===== */
+      /* ===== MODE 1: ตรวจรับ (เฉพาะขั้นตอนที่ 7 และ 8) ===== */
       '<div id="bma-ie-mode-pur">' +
-        '<div id="bma-ie-summary" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;padding:8px 10px;margin-bottom:8px;font-size:13px;">กำลังโหลดข้อมูลจาก Google Sheet...</div>' +
+        '<div id="bma-ie-summary" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;padding:8px 10px;margin-bottom:8px;font-size:14.5px;">กำลังโหลดข้อมูลจาก Google Sheet...</div>' +
         '<table class="bma-ie-tbl"><tr>' +
-          '<td class="bma-ie-pr6"><div class="bma-ie-lbl">รหัสจัดซื้อ</div><input id="bma-ie-purno" type="text" placeholder="เช่น 8" /></td>' +
-          '<td class="bma-ie-pr6"><div class="bma-ie-lbl">ใบสั่งซื้อ</div><input id="bma-ie-pono" type="text" placeholder="เช่น 8" /></td>' +
-          '<td><div class="bma-ie-lbl">ใบตรวจรับ</div><input id="bma-ie-rcvno" type="text" placeholder="เช่น 8" /></td>' +
+          '<td class="bma-ie-pr6"><div class="bma-ie-lbl">ใบสั่งซื้อ (ขั้น 7)</div><input id="bma-ie-pono" type="text" placeholder="เช่น 8" /></td>' +
+          '<td><div class="bma-ie-lbl">ใบตรวจรับ (ขั้น 8)</div><input id="bma-ie-rcvno" type="text" placeholder="เช่น 8" /></td>' +
         '</tr></table>' +
+        '<div style="margin-bottom:8px;"><div class="bma-ie-lbl">ชุดกรรมการตรวจรับ (ขั้น 7)</div><select id="bma-ie-comm"><option value="1">ชุดที่ 1 (เบญญาภา)</option><option value="2">ชุดที่ 2 (วีรวิชญ์)</option></select></div>' +
+        '<button id="bma-ie-fillbtn" type="button" class="bma-ie-actbtn" style="background:#2563eb;">กรอกหน้านี้ (ขั้น 7 / 8)</button>' +
         '<table class="bma-ie-tbl"><tr>' +
-          '<td class="bma-ie-pr6" style="width:54%;"><div class="bma-ie-lbl">เลขที่บิล (หน้าส่งมอบ)</div><input id="bma-ie-inv" type="text" placeholder="เลขที่บิล..." /></td>' +
-          '<td><div class="bma-ie-lbl">ชุดกรรมการ</div><select id="bma-ie-comm"><option value="1">ชุดที่ 1 (เบญญาภา)</option><option value="2">ชุดที่ 2 (วีรวิชญ์)</option></select></td>' +
-        '</tr></table>' +
-        '<button id="bma-ie-fillbtn" type="button" class="bma-ie-actbtn" style="background:#2563eb;">กรอกข้อมูลหน้านี้ (Auto-Fill)</button>' +
-        '<table class="bma-ie-tbl"><tr>' +
-          '<td class="bma-ie-pr6"><button id="bma-ie-step7" type="button" style="width:100%;padding:7px 6px;background:#eff6ff;color:#1e40af;border:1px solid #93c5fd;font-size:12.5px;">7. กรรมการ (ข้อ 12)</button></td>' +
-          '<td><button id="bma-ie-step8" type="button" style="width:100%;padding:7px 6px;background:#eff6ff;color:#1e40af;border:1px solid #93c5fd;font-size:12.5px;">8. ใบตรวจรับ (ข้อ 13)</button></td>' +
+          '<td class="bma-ie-pr6"><button id="bma-ie-step7" type="button" style="width:100%;padding:8px 6px;background:#eff6ff;color:#1e40af;border:1px solid #93c5fd;font-size:14px;">7. กรรมการ (ข้อ 12)</button></td>' +
+          '<td><button id="bma-ie-step8" type="button" style="width:100%;padding:8px 6px;background:#eff6ff;color:#1e40af;border:1px solid #93c5fd;font-size:14px;">8. พิมพ์ใบตรวจรับ (ข้อ 13)</button></td>' +
         '</tr></table>' +
       '</div>' +
 
@@ -1686,33 +1667,28 @@
     state.purHireNo = item.purHireNo || '';
     state.poNo = item.poNo || '';
     state.rcvNo = item.rcvNo || '';
-    document.getElementById('bma-ie-purno').value = state.purHireNo;
     document.getElementById('bma-ie-pono').value = state.poNo;
     document.getElementById('bma-ie-rcvno').value = state.rcvNo;
 
-    var rec = isItemAlreadyRecorded(item);
-    var allowMain = !rec || isIePageStep7Or8();
     var btn = document.getElementById('bma-ie-fillbtn');
     var sum = document.getElementById('bma-ie-summary');
-    var warnHtml = rec
-      ? '<div style="background:#fef2f2;border:2px solid #dc2626;color:#b91c1c;padding:5px;border-radius:4px;font-weight:bold;text-align:center;margin-bottom:5px;">[ลงแล้ว] มีประวัติการลงข้อมูลแล้ว<br/>(ล็อกขั้น 1-6 • แก้ไขขั้น 7 และ 8 ได้)</div>'
-      : '';
+    var isOver100k = Number(item.amount || 0) >= 100000;
+    var commTxt = isOver100k ? '>= 1 แสน (กรรมการ 3 + พัสดุ 1)' : '< 1 แสน (ผู้ตรวจรับ 1 + พัสดุ 1)';
     sum.innerHTML =
-      warnHtml +
       '<div><b>[' + item.code + ']</b> ' + item.subject + '</div>' +
       '<div style="color:#16a34a;font-weight:bold;">ยอดเงิน: ' + item.amountFormatted + ' บาท</div>' +
       '<div>บริษัท: ' + (item.vendorName || '-') + '</div>' +
-      '<div>เห็นชอบ: ' + (item.agreeDate || '-') + ' | อนุมัติ: ' + (item.quoteDate || '-') + '</div>' +
-      '<div>สั่งซื้อ: ' + (item.poSignDate || '-') + ' | ตรวจรับ: ' + (item.rcvDate || '-') + '</div>';
+      '<div>สั่งซื้อ: ' + (item.poSignDate || '-') + ' | ตรวจรับ: ' + (item.rcvDate || '-') + '</div>' +
+      '<div style="color:#1d4ed8;font-weight:bold;">เกณฑ์กรรมการ: ' + commTxt + '</div>';
 
-    btn.disabled = !allowMain;
-    btn.style.background = !allowMain ? '#94a3b8' : '#2563eb';
-    btn.innerHTML = !allowMain ? '[ล็อกขั้น 1-6] มีประวัติการลงข้อมูลแล้ว' : 'กรอกซ้ำอีกครั้ง (Auto-Fill)';
+    btn.disabled = false;
+    btn.style.background = '#2563eb';
+    btn.innerHTML = 'กรอกหน้านี้ (ขั้น 7 / 8)';
     applyItemToIePay(item);
     saveState();
 
-    // กรอกอัตโนมัติทันทีที่เลือกรายการหรือโหลดหน้าเสร็จ (เฉพาะฝั่ง PurHire)
-    if (allowMain && !isIeMis2Portal() && state.activeMode !== 'pay') {
+    // กรอกอัตโนมัติทันทีเฉพาะหน้าขั้นตอนที่ 7 และ 8
+    if (isIePageStep7Or8() && !isIeMis2Portal() && state.activeMode !== 'pay') {
       runAutoFill(undefined, true);
     }
   }
@@ -1936,11 +1912,9 @@
   document.getElementById('bma-ie-fillbtn').onclick = function () { runAutoFill(); };
   document.getElementById('bma-ie-step7').onclick = function () { runAutoFill(7); };
   document.getElementById('bma-ie-step8').onclick = function () { runAutoFill(8); };
-  document.getElementById('bma-ie-purno').onchange = function () { state.purHireNo = this.value; saveState(); if (!isIeMis2Portal()) runAutoFill(undefined, true); };
-  document.getElementById('bma-ie-pono').onchange = function () { state.poNo = this.value; saveState(); if (!isIeMis2Portal()) runAutoFill(undefined, true); };
-  document.getElementById('bma-ie-rcvno').onchange = function () { state.rcvNo = this.value; document.getElementById('bma-ie-pay-rcvno').value = this.value; saveState(); if (!isIeMis2Portal()) runAutoFill(undefined, true); };
-  document.getElementById('bma-ie-inv').onchange = function () { state.invoiceNo = this.value; saveState(); if (!isIeMis2Portal()) runAutoFill(undefined, true); };
-  document.getElementById('bma-ie-comm').onchange = function () { state.committeeSet = this.value; saveState(); if (!isIeMis2Portal()) runAutoFill(undefined, true); };
+  document.getElementById('bma-ie-pono').onchange = function () { state.poNo = this.value; saveState(); if (!isIeMis2Portal() && isIePageStep7Or8()) runAutoFill(undefined, true); };
+  document.getElementById('bma-ie-rcvno').onchange = function () { state.rcvNo = this.value; document.getElementById('bma-ie-pay-rcvno').value = this.value; saveState(); if (!isIeMis2Portal() && isIePageStep7Or8()) runAutoFill(undefined, true); };
+  document.getElementById('bma-ie-comm').onchange = function () { state.committeeSet = this.value; saveState(); if (!isIeMis2Portal() && isIePageStep7Or8()) runAutoFill(undefined, true); };
 
   var commSel = document.getElementById('bma-ie-comm');
   if (commSel) commSel.value = state.committeeSet || '1';
@@ -1952,11 +1926,11 @@
   pollIeBridge();
   loadDataViaXhr();
 
-  // เฝ้าดูการเปลี่ยนหน้าภายใน Frame/Iframe (เช่น เปลี่ยนขั้นตอนในระบบจัดซื้อโดยไม่ได้รีโหลดหน้าหลัก)
+  // เฝ้าดูการเปลี่ยนหน้าภายใน Frame/Iframe (กรอกอัตโนมัติเฉพาะขั้นตอนที่ 7 และ 8)
   var lastIeFrameSig = '';
   function computeIeFrameSig() {
     var docs = getTargetDocs();
-    var parts = [String(state.selectedCode || ''), String(state.purHireNo || ''), String(state.poNo || ''), String(state.rcvNo || '')];
+    var parts = [String(state.selectedCode || ''), String(state.poNo || ''), String(state.rcvNo || ''), String(state.committeeSet || '')];
     for (var di = 0; di < docs.length; di++) {
       try {
         var u = (docs[di].location && docs[di].location.href) ? String(docs[di].location.href) : '';
@@ -1970,14 +1944,11 @@
     window.__bmaIeFrameWatcher = setInterval(function () {
       try {
         if (isIeMis2Portal() || state.activeMode === 'pay') return;
-        if (!state.items || state.items.length === 0) return;
+        if (!isIePageStep7Or8()) return;
         var sig = computeIeFrameSig();
         if (sig && sig !== lastIeFrameSig) {
           lastIeFrameSig = sig;
-          var curItem = getSelectedItem();
-          if (curItem && (!isItemAlreadyRecorded(curItem) || isIePageStep7Or8())) {
-            runAutoFill(undefined, true);
-          }
+          runAutoFill(undefined, true);
         }
       } catch (e) {}
     }, 900);

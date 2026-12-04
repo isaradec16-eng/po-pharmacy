@@ -1028,118 +1028,38 @@
     return pageId === 'STEP7_COMMITTEE' || pageId === 'STEP8_REP_RCV';
   }
 
-  function autoFillCurrentPage(subAction) {
+  function autoFillCurrentPage(subAction, isSilent) {
     tryCaptureGeneratedCodes();
     const page = detectCurrentPage();
     const item = getSelectedItem();
 
-    if (item && isItemAlreadyRecorded(item) && !isStepAllowedWhenRecorded(page.id)) {
-      setStatus('⛔ มีประวัติการลงข้อมูลแล้ว (อนุญาตเฉพาะขั้นตอนที่ 7 และ 8 เท่านั้น)', 'err');
-      alert(
-        'มีประวัติการลงข้อมูลแล้ว\n\nรายการ [' +
-          item.code +
-          '] ' +
-          item.subject +
-          '\nมีข้อมูลใน MISS70 ครบแล้ว:\n- รหัสจัดซื้อ: ' +
-          item.purHireNo +
-          '\n- เลขที่ใบสั่งซื้อ: ' +
-          item.poNo +
-          '\n- เลขที่ใบตรวจรับ: ' +
-          item.rcvNo +
-          '\n\nห้ามลงข้อมูลซ้ำในขั้นตอนที่ 1–6 (สามารถกดกรอกขั้นตอนที่ 7 คณะกรรมการ และขั้นตอนที่ 8 พิมพ์ใบตรวจรับได้ตามปกติ)'
-      );
-      return;
-    }
-
-    // หน้า Popup บางหน้าไม่จำเป็นต้องเลือกรายการก่อนก็กรอกได้
-    const noItemNeeded = ['POPUP_BUDGET_BMA', 'POPUP_BUDGET_ETC', 'POPUP_SEARCH_ITEM', 'POPUP_SELECT_ORDER'];
-    if (!item && !noItemNeeded.includes(page.id) && page.id !== 'STEP8_REP_RCV' && page.id !== 'STEP7_COMMITTEE') {
-      setStatus('กรุณาเลือกรายการยาจาก Google Sheet ก่อนครับ', 'err');
+    if (page.id !== 'STEP7_COMMITTEE' && page.id !== 'STEP8_REP_RCV') {
+      if (!isSilent) {
+        setStatus('ℹ️ เปิดใช้งานเฉพาะขั้นตอนที่ 7 (กรรมการ ข้อ 12) และขั้นตอนที่ 8 (พิมพ์ใบตรวจรับ ข้อ 13)', '');
+      }
       return;
     }
 
     let filled = 0;
-    switch (page.id) {
-      case 'STEP1_AGREE':
-        filled = fillStep1Agree(item, subAction);
-        break;
-      case 'POPUP_BUDGET_BMA':
-        filled = fillPopupBudgetBma();
-        break;
-      case 'POPUP_BUDGET_ETC':
-        filled = fillPopupBudgetEtc();
-        break;
-      case 'POPUP_SEARCH_ITEM':
-        filled = fillPopupSearchItem();
-        break;
-      case 'STEP2_BIDDER':
-        filled = fillStep2Bidder(item);
-        break;
-      case 'POPUP_SEARCH_VENDOR':
-        filled = fillPopupSearchVendor(item);
-        break;
-      case 'POPUP_BIDDER_DESC':
-        filled = fillPopupBidderDesc(item);
-        break;
-      case 'STEP3_APPROVE':
-        filled = fillStep3Approve(item);
-        break;
-      case 'STEP4_CONTRACT':
-        filled = fillStep4Contract(item);
-        break;
-      case 'POPUP_SELECT_ORDER':
-        filled = fillPopupSelectOrder();
-        break;
-      case 'STEP5_DELIVERY':
-        filled = fillStep5Delivery(item);
-        break;
-      case 'STEP6_RCV_RESULT':
-        filled = fillStep6RcvResult(item);
-        break;
-      case 'STEP7_COMMITTEE':
-        filled = fillStep7Committee(item);
-        break;
-      case 'STEP8_REP_RCV':
-        filled = fillStep8ReportRcv(item);
-        break;
-      default:
-        if (item && !isItemAlreadyRecorded(item)) {
-          filled += fillStep1Agree(item, subAction);
-          filled += fillStep3Approve(item);
-          filled += fillStep4Contract(item);
-          filled += fillStep5Delivery(item);
-          filled += fillStep6RcvResult(item);
-        }
-        filled += fillStep7Committee(item);
-        filled += fillStep8ReportRcv(item);
-        break;
+    if (page.id === 'STEP7_COMMITTEE') {
+      filled = fillStep7Committee(item);
+    } else if (page.id === 'STEP8_REP_RCV') {
+      filled = fillStep8ReportRcv(item);
     }
 
     if (filled > 0) {
       setStatus(`✓ กรอกข้อมูลลงหน้า "${page.title}" สำเร็จ (${filled} จุด)`, 'ok');
-    } else {
+    } else if (!isSilent) {
       setStatus(`⚠️ ไม่พบช่องที่ต้องกรอกเพิ่มเติมในหน้านี้ (${page.title})`, 'err');
     }
   }
 
   const STEP_URLS = {
-    1: 'http://bmamisapp11.bma.go.th:7778/PurHire/_agree.jsp?pur_hire_type_id=1&mode=new&isNew=1',
-    2: 'http://bmamisapp11.bma.go.th:7778/PurHire/Frm_pur_bidder.jsp',
-    3: 'http://bmamisapp11.bma.go.th:7778/PurHire/_accept.jsp?pur_hire_type_id=1&mode=search&isNew=1',
-    4: 'http://bmamisapp11.bma.go.th:7778/PurHire/_orderterm.jsp?pur_hire_type_id=1',
-    5: 'http://bmamisapp11.bma.go.th:7778/PurHire/Frm_pur_prereceiveterm.jsp',
-    6: 'http://bmamisapp11.bma.go.th:7778/PurHire/Frm_pur_receiveterm.jsp',
     7: 'http://bmamisapp11.bma.go.th:7778/PurHire/Frm_pur_hire_rcv_committee.jsp?pur_hire_type_id=1',
     8: 'http://bmamisapp11.bma.go.th:7778/PurHire/Rep_pur_rcv.jsp'
   };
 
   const PAGE_ID_TO_STEP_NUM = {
-    STEP1_AGREE: 1,
-    STEP2_BIDDER: 2,
-    STEP3_APPROVE: 3,
-    STEP4_CONTRACT: 4,
-    STEP5_DELIVERY: 5,
-    STEP6_RCV_RESULT: 6,
     STEP7_COMMITTEE: 7,
     STEP8_REP_RCV: 8
   };
@@ -1197,15 +1117,11 @@
 
   function approveAndSaveCurrentStep() {
     const page = detectCurrentPage();
+    if (page.id !== 'STEP7_COMMITTEE' && page.id !== 'STEP8_REP_RCV') return;
     const curStepNum = PAGE_ID_TO_STEP_NUM[page.id] || 0;
-    const nextStepNum = curStepNum >= 1 && curStepNum < 8 ? curStepNum + 1 : 0;
+    const nextStepNum = curStepNum === 7 ? 8 : 0;
 
     const item = getSelectedItem();
-    if (item && isItemAlreadyRecorded(item) && !isStepAllowedWhenRecorded(page.id)) {
-      alert('มีประวัติการลงข้อมูลแล้ว\n\nห้ามบันทึกข้อมูลซ้ำในขั้นตอนที่ 1–6!');
-      return;
-    }
-
     const ok = confirm(
       `ยืนยันการอนุมัติบันทึกข้อมูล "${page.title}" หรือไม่?\n\n` +
         (item ? `รายการ: [${item.code}] ${item.subject}\nยอดเงิน: ${item.amountFormatted} บาท\n\n` : '') +
@@ -1221,7 +1137,7 @@
 
     const clicked = clickPrimarySaveButtonOnPage();
     if (clicked) {
-      setStatus(`✓ อนุมัติและสั่งกดปุ่ม [บันทึก] แล้ว... กำลังรอดึงรหัสและไปขั้นตอนถัดไป`, 'ok');
+      setStatus(`✓ อนุมัติและสั่งกดปุ่ม [บันทึก] แล้ว...`, 'ok');
     } else {
       setStatus(`⚠️ ไม่พบปุ่ม [บันทึก] บนหน้าจอ กรุณากดปุ่มบันทึกบนหน้าเว็บด้วยตัวเอง`, 'err');
     }
@@ -1233,16 +1149,14 @@
     if (!box) return;
     const item = getSelectedItem();
     const page = detectCurrentPage();
-    const recorded = isItemAlreadyRecorded(item);
-    const allowPage = !recorded || isStepAllowedWhenRecorded(page.id);
 
-    if (!item || !allowPage || page.id === 'MIS2_PORTAL' || page.id === 'UNKNOWN') {
+    if (!item || (page.id !== 'STEP7_COMMITTEE' && page.id !== 'STEP8_REP_RCV')) {
       box.style.display = 'none';
       return;
     }
 
     const curStepNum = PAGE_ID_TO_STEP_NUM[page.id] || 0;
-    const nextStepNum = curStepNum >= 1 && curStepNum < 8 ? curStepNum + 1 : 0;
+    const nextStepNum = curStepNum === 7 ? 8 : 0;
     const savedNow = isPageShowingSavedBanner();
 
     box.style.display = 'flex';
@@ -1253,10 +1167,10 @@
 
     if (savedNow && nextStepNum) {
       titleEl.innerHTML = `✅ บันทึกขั้นตอนที่ ${curStepNum} เรียบร้อยแล้ว!`;
-      descEl.textContent = `ระบบจำรหัสที่สร้างขึ้นเรียบร้อยแล้ว กดปุ่มด้านล่างเพื่อเปิดหน้าขั้นตอนที่ ${nextStepNum} ต่อทันที (และจะกรอกอัตโนมัติพร้อมรออนุมัติก่อนบันทึก)`;
+      descEl.textContent = `กดปุ่มด้านล่างเพื่อเปิดหน้าขั้นตอนที่ 8 (พิมพ์ใบตรวจรับ ข้อ 13) ต่อทันที`;
       approveBtn.style.display = 'none';
       nextBtn.style.display = 'flex';
-      nextBtn.textContent = `➡️ ไปขั้นตอนที่ ${nextStepNum} ต่อทันที (Auto-Fill)`;
+      nextBtn.textContent = `➡️ ไปขั้นตอนที่ 8 ต่อทันที (พิมพ์ใบตรวจรับ)`;
       nextBtn.onclick = () => {
         state.pendingAutoNextStep = 0;
         saveState();
@@ -1273,15 +1187,15 @@
           `📄 <b>${basePdf}_ไฟล์ที่1.pdf</b><br/>` +
           `📄 <b>${basePdf}_ไฟล์ที่2.pdf</b>`;
       } else {
-        descEl.textContent = `ระบบกรอกข้อมูลลงช่องต่างๆ อัตโนมัติแล้ว กรุณาตรวจสอบความถูกต้องก่อนกดอนุมัติบันทึก`;
+        descEl.textContent = `ระบบกรอกข้อมูลกรรมการตรวจรับแล้ว กรุณาตรวจสอบความถูกต้องก่อนกดอนุมัติบันทึก`;
       }
       approveBtn.style.display = 'flex';
       approveBtn.textContent = nextStepNum
-        ? `✅ อนุมัติบันทึก (และเตรียมไปขั้นตอนที่ ${nextStepNum})`
+        ? `✅ อนุมัติบันทึก (และเตรียมไปขั้นตอนที่ 8)`
         : `✅ อนุมัติแสดงรายงาน & บันทึก PDF 2 ไฟล์ (${basePdf})`;
       if (nextStepNum) {
         nextBtn.style.display = 'flex';
-        nextBtn.textContent = `⏭️ ข้ามไปเปิดหน้าขั้นตอนที่ ${nextStepNum}`;
+        nextBtn.textContent = `⏭️ ข้ามไปเปิดหน้าขั้นตอนที่ 8`;
         nextBtn.onclick = () => navigateToMisStep(nextStepNum);
       } else {
         nextBtn.style.display = 'none';
@@ -1320,43 +1234,24 @@
 
   function syncCodesToPanel() {
     if (!panelEl) return;
-    const pIn = panelEl.querySelector('#bma-pur-no');
     const oIn = panelEl.querySelector('#bma-po-no');
     const rIn = panelEl.querySelector('#bma-rcv-no');
-    if (pIn && document.activeElement !== pIn) pIn.value = state.purHireNo || '';
     if (oIn && document.activeElement !== oIn) oIn.value = state.poNo || '';
     if (rIn && document.activeElement !== rIn) rIn.value = state.rcvNo || '';
   }
 
   function updateButtonsLockState(item) {
     if (!panelEl) return;
-    const recorded = isItemAlreadyRecorded(item);
-    const page = detectCurrentPage();
-    const allowCurrentPage = !recorded || isStepAllowedWhenRecorded(page.id);
     const mainBtn = panelEl.querySelector('#bma-btn-autofill');
     const stepBtns = panelEl.querySelectorAll('.bma-step-btn');
 
     if (mainBtn) {
-      mainBtn.disabled = !allowCurrentPage;
-      mainBtn.textContent = !allowCurrentPage
-        ? '⛔ มีประวัติการลงข้อมูลแล้ว (ล็อกขั้น 1-6)'
-        : '⚡ กรอกข้อมูลหน้านี้ทันที (Auto-Fill)';
+      mainBtn.disabled = false;
+      mainBtn.textContent = '⚡ กรอกหน้านี้ (ขั้น 7 / 8)';
     }
     stepBtns.forEach((btn) => {
-      const st = btn.getAttribute('data-step');
-      // ขั้นตอนที่ 7 (กรรมการ) และ 8 (พิมพ์ใบตรวจรับ) กดได้เสมอแม้มีประวัติลงข้อมูลแล้ว
-      if (st === '7' || st === '8') {
-        btn.disabled = false;
-      } else {
-        btn.disabled = recorded;
-      }
+      btn.disabled = false;
     });
-
-    if (recorded) {
-      setStatus('⛔ มีประวัติการลงข้อมูลแล้ว (ล็อกขั้น 1-6 • กดขั้น 7 และ 8 ได้ตามปกติ)', 'err');
-    } else if (item) {
-      setStatus(`✓ รายการ [${item.code}] พร้อมสำหรับลงข้อมูล`, 'ok');
-    }
   }
 
   function renderItemOptions() {
@@ -1453,17 +1348,9 @@
     if (!box) return;
     const item = getSelectedItem();
     if (!item) {
-      box.innerHTML = '<div style="color:#64748b;text-align:center;">กดปุ่ม "🔄 ดึงข้อมูล Google Sheet" เพื่อโหลดรายการ</div>';
+      box.innerHTML = '<div style="color:#64748b;text-align:center;">กดปุ่ม "🔄 ซิงค์" เพื่อโหลดรายการ</div>';
       return;
     }
-
-    const recorded = isItemAlreadyRecorded(item);
-    const dupAlertHtml = recorded
-      ? `<div class="bma-dup-alert" style="margin-bottom:8px;">
-           ⛔ มีประวัติการลงข้อมูลแล้ว<br/>
-           <span style="font-size:11.5px;font-weight:600;">(รหัสจัดซื้อ: ${item.purHireNo} • ใบสั่งซื้อ: ${item.poNo} • ใบตรวจรับ: ${item.rcvNo})<br/>ห้ามลงข้อมูลซ้ำเด็ดขาด</span>
-         </div>`
-      : '';
 
     const isOver100k = Number(item.amount || 0) >= 100000;
     const commBadge = isOver100k
@@ -1471,7 +1358,6 @@
       : '<span style="color:#d97706;font-weight:700;">< 1 แสน (ผู้ตรวจรับ 1 + พัสดุ 1)</span>';
 
     box.innerHTML = `
-      ${dupAlertHtml}
       <div class="bma-summary-row">
         <span class="bma-summary-key">รหัส/เรื่อง:</span>
         <span class="bma-summary-val"><b>[${item.code}]</b> ${item.subject}</span>
@@ -1482,19 +1368,11 @@
       </div>
       <div class="bma-summary-row">
         <span class="bma-summary-key">บริษัท:</span>
-        <span class="bma-summary-val">${item.vendorName || '-'} (${item.vendorTaxId || '-'})</span>
-      </div>
-      <div class="bma-summary-row">
-        <span class="bma-summary-key">วันที่เห็นชอบ / อนุมัติ:</span>
-        <span class="bma-summary-val">${item.agreeDate || '-'} / ${item.quoteDate || '-'}</span>
+        <span class="bma-summary-val">${item.vendorName || '-'}</span>
       </div>
       <div class="bma-summary-row">
         <span class="bma-summary-key">วันสั่งซื้อ / ตรวจรับ:</span>
         <span class="bma-summary-val">${item.poSignDate || '-'} / ${item.rcvDate || '-'}</span>
-      </div>
-      <div class="bma-summary-row">
-        <span class="bma-summary-key">สิ้นสุดสัญญา (${item.deliveryDays} วัน):</span>
-        <span class="bma-summary-val">${item.contractEndDate || '-'}</span>
       </div>
       <div class="bma-summary-row">
         <span class="bma-summary-key">เกณฑ์กรรมการ:</span>
@@ -1536,12 +1414,10 @@
       .join('');
     sel.value = String(state.fiscalYear || '70');
 
-    // อัปเดตป้ายรหัส (1-X-YY) ตามปีงบประมาณที่เลือก
+    // อัปเดตป้ายรหัสตามปีงบประมาณที่เลือก
     const fy = String(state.fiscalYear || '70');
-    const purLbl = panelEl.querySelector('#bma-pur-lbl');
     const poLbl = panelEl.querySelector('#bma-po-lbl');
     const rcvLbl = panelEl.querySelector('#bma-rcv-lbl');
-    if (purLbl) purLbl.textContent = `รหัสจัดซื้อ (1-X-${fy})`;
     if (poLbl) poLbl.textContent = `เลขใบสั่งซื้อ (11-X-${fy})`;
     if (rcvLbl) rcvLbl.textContent = `เลขใบตรวจรับ (X-${fy})`;
 
@@ -2042,8 +1918,8 @@
 
       <div class="bma-panel-body">
         <div class="bma-mode-tabs">
-          <button type="button" id="bma-tab-btn-purhire" class="bma-mode-tab ${state.activeMode !== 'pay' ? 'active' : ''}">📦 จัดซื้อ/ตรวจรับ (8 ขั้น)</button>
-          <button type="button" id="bma-tab-btn-pay" class="bma-mode-tab ${state.activeMode === 'pay' ? 'active pay-active' : ''}">💰 เบิกจ่าย MIS2 (ฎีกา)</button>
+          <button type="button" id="bma-tab-btn-purhire" class="bma-mode-tab ${state.activeMode !== 'pay' ? 'active' : ''}">📦 ตรวจรับ (ขั้น 7-8)</button>
+          <button type="button" id="bma-tab-btn-pay" class="bma-mode-tab ${state.activeMode === 'pay' ? 'active pay-active' : ''}">💰 เบิกจ่าย MIS2</button>
         </div>
 
         <div class="bma-field-group" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:7px 9px;">
@@ -2092,7 +1968,7 @@
           <select id="bma-item-select" class="bma-select"></select>
         </div>
 
-        <!-- ==================== TAB 1: จัดซื้อ / ตรวจรับ (8 ขั้นตอน) ==================== -->
+        <!-- ==================== TAB 1: ตรวจรับ (เฉพาะขั้นตอนที่ 7 และ 8) ==================== -->
         <div id="bma-mode-purhire" style="display:${state.activeMode !== 'pay' ? 'flex' : 'none'};flex-direction:column;gap:9px;">
           <div class="bma-page-badge">
             <span id="bma-current-page-lbl">📍 ${page.title}</span>
@@ -2107,58 +1983,39 @@
             <button type="button" class="bma-btn" id="bma-btn-goto-next" style="display:none;"></button>
           </div>
 
-          <div class="bma-field-group">
-            <div class="bma-label"><span>รหัสอ้างอิงในระบบ MIS (ดึงอัตโนมัติ / แก้ไขได้)</span></div>
-            <div class="bma-grid-3">
-              <div>
-                <div id="bma-pur-lbl" style="font-size:10.5px;color:#64748b;">รหัสจัดซื้อ (1-X-${fy})</div>
-                <input type="text" id="bma-pur-no" class="bma-input" placeholder="เช่น 8" value="${state.purHireNo || ''}" />
-              </div>
-              <div>
-                <div id="bma-po-lbl" style="font-size:10.5px;color:#64748b;">เลขใบสั่งซื้อ (11-X-${fy})</div>
-                <input type="text" id="bma-po-no" class="bma-input" placeholder="เช่น 8" value="${state.poNo || ''}" />
-              </div>
-              <div>
-                <div id="bma-rcv-lbl" style="font-size:10.5px;color:#64748b;">เลขใบตรวจรับ (X-${fy})</div>
-                <input type="text" id="bma-rcv-no" class="bma-input" placeholder="เช่น 8" value="${state.rcvNo || ''}" />
-              </div>
-            </div>
-          </div>
-
           <div class="bma-grid-2">
             <div class="bma-field-group">
-              <div class="bma-label"><span>เลขที่บิล (หน้าส่งมอบ)</span></div>
-              <input type="text" id="bma-inv-no" class="bma-input" placeholder="เลขที่เอกสารส่งมอบ..." value="${state.invoiceNo || ''}" />
+              <div id="bma-po-lbl" class="bma-label"><span>เลขใบสั่งซื้อ (11-X-${fy})</span></div>
+              <input type="text" id="bma-po-no" class="bma-input" placeholder="เช่น 8" value="${state.poNo || ''}" />
             </div>
             <div class="bma-field-group">
-              <div class="bma-label"><span>ชุดกรรมการตรวจรับ</span></div>
-              <select id="bma-committee-select" class="bma-select">
-                <option value="1" ${state.committeeSet === '1' ? 'selected' : ''}>ชุดที่ 1 (เบญญาภา)</option>
-                <option value="2" ${state.committeeSet === '2' ? 'selected' : ''}>ชุดที่ 2 (วีรวิชญ์)</option>
-              </select>
+              <div id="bma-rcv-lbl" class="bma-label"><span>เลขใบตรวจรับ (X-${fy})</span></div>
+              <input type="text" id="bma-rcv-no" class="bma-input" placeholder="เช่น 8" value="${state.rcvNo || ''}" />
             </div>
           </div>
 
-          <label style="display:flex;align-items:center;gap:6px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:6px 9px;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;">
-            <input type="checkbox" id="bma-autofill-toggle" ${state.autoFillOnLoad !== false ? 'checked' : ''} style="accent-color:#16a34a;width:15px;height:15px;" />
-            <span>กรอกอัตโนมัติทันทีเมื่อเปิดหน้า (รอคนกดบันทึก)</span>
+          <div class="bma-field-group">
+            <div class="bma-label"><span>ชุดกรรมการตรวจรับ (ขั้น 7)</span></div>
+            <select id="bma-committee-select" class="bma-select">
+              <option value="1" ${state.committeeSet === '1' ? 'selected' : ''}>ชุดที่ 1 (เบญญาภา)</option>
+              <option value="2" ${state.committeeSet === '2' ? 'selected' : ''}>ชุดที่ 2 (วีรวิชญ์)</option>
+            </select>
+          </div>
+
+          <label style="display:flex;align-items:center;gap:6px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:6px 9px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;">
+            <input type="checkbox" id="bma-autofill-toggle" ${state.autoFillOnLoad !== false ? 'checked' : ''} style="accent-color:#16a34a;width:16px;height:16px;" />
+            <span>กรอกอัตโนมัติทันทีเมื่อเปิดหน้าขั้น 7 และ 8</span>
           </label>
 
           <button type="button" class="bma-btn bma-btn-primary" id="bma-btn-autofill">
-            ⚡ กรอกซ้ำอีกครั้ง (Auto-Fill)
+            ⚡ กรอกหน้านี้ (ขั้น 7 / 8)
           </button>
 
           <div class="bma-field-group">
-            <div class="bma-label"><span>หรือเลือกกดกรอกเฉพาะขั้นตอน (1-8):</span></div>
-            <div class="bma-step-pills">
-              <button type="button" class="bma-step-btn" data-step="1">1. เห็นชอบ</button>
-              <button type="button" class="bma-step-btn" data-step="2">2. เสนอราคา</button>
-              <button type="button" class="bma-step-btn" data-step="3">3. อนุมัติ</button>
-              <button type="button" class="bma-step-btn" data-step="4">4. สัญญา</button>
-              <button type="button" class="bma-step-btn" data-step="5">5. ส่งมอบ</button>
-              <button type="button" class="bma-step-btn" data-step="6">6. รายงานผลตรวจรับ</button>
+            <div class="bma-label"><span>เลือกกดกรอกเฉพาะขั้นตอน (7-8):</span></div>
+            <div class="bma-step-pills" style="grid-template-columns: 1fr 1fr;">
               <button type="button" class="bma-step-btn" data-step="7">7. กรรมการ (ข้อ12)</button>
-              <button type="button" class="bma-step-btn" data-step="8" style="grid-column: span 2;">8. พิมพ์ใบตรวจรับ (ข้อ13)</button>
+              <button type="button" class="bma-step-btn" data-step="8">8. พิมพ์ใบตรวจรับ (ข้อ13)</button>
             </div>
           </div>
         </div>
@@ -2511,15 +2368,6 @@
       onItemSelectionChange(item);
     });
 
-    panelEl.querySelector('#bma-pur-no').addEventListener('input', (e) => {
-      state.purHireNo = e.target.value.trim();
-      saveState();
-      if (state.autoFillOnLoad !== false && !isMis2PortalHost()) {
-        lastAutoFillSig = '';
-        triggerSmartAutoFill();
-      }
-    });
-
     panelEl.querySelector('#bma-po-no').addEventListener('input', (e) => {
       state.poNo = e.target.value.trim();
       saveState();
@@ -2533,15 +2381,6 @@
       state.rcvNo = e.target.value.trim();
       const payRcv = panelEl.querySelector('#bma-pay-rcvno');
       if (payRcv) payRcv.value = state.rcvNo;
-      saveState();
-      if (state.autoFillOnLoad !== false && !isMis2PortalHost()) {
-        lastAutoFillSig = '';
-        triggerSmartAutoFill();
-      }
-    });
-
-    panelEl.querySelector('#bma-inv-no').addEventListener('input', (e) => {
-      state.invoiceNo = e.target.value.trim();
       saveState();
       if (state.autoFillOnLoad !== false && !isMis2PortalHost()) {
         lastAutoFillSig = '';
@@ -2575,31 +2414,8 @@
       btn.addEventListener('click', () => {
         const st = btn.getAttribute('data-step');
         const item = getSelectedItem();
-        if (item && isItemAlreadyRecorded(item) && st !== '7' && st !== '8') {
-          setStatus('⛔ มีประวัติการลงข้อมูลแล้ว (อนุญาตเฉพาะขั้นตอนที่ 7 และ 8)', 'err');
-          alert('มีประวัติการลงข้อมูลแล้ว\n\nห้ามลงข้อมูลซ้ำในขั้นตอนที่ 1–6!');
-          return;
-        }
         let filled = 0;
-        if (st === '1' && item) {
-          filled += fillStep1Agree(item);
-          filled += fillPopupBudgetBma();
-          filled += fillPopupBudgetEtc();
-          filled += fillPopupSearchItem();
-        } else if (st === '2' && item) {
-          filled += fillStep2Bidder(item);
-          filled += fillPopupSearchVendor(item);
-          filled += fillPopupBidderDesc(item);
-        } else if (st === '3' && item) {
-          filled += fillStep3Approve(item);
-        } else if (st === '4' && item) {
-          filled += fillStep4Contract(item);
-          filled += fillPopupSelectOrder();
-        } else if (st === '5' && item) {
-          filled += fillStep5Delivery(item);
-        } else if (st === '6' && item) {
-          filled += fillStep6RcvResult(item);
-        } else if (st === '7') {
+        if (st === '7') {
           filled += fillStep7Committee(item);
         } else if (st === '8') {
           filled += fillStep8ReportRcv(item);
