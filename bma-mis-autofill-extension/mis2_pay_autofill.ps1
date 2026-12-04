@@ -775,9 +775,17 @@ function Get-BankCode([string]$bankName) {
     return ""
 }
 
+function Strip-ThaiMarks([string]$s) {
+    if ([string]::IsNullOrWhiteSpace($s)) { return "" }
+    return [regex]::Replace($s, "[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]", "")
+}
+
 function Normalize-CompanyKey([string]$name) {
     if ([string]::IsNullOrWhiteSpace($name)) { return "" }
     $s = Convert-ThaiDigits $name
+    $s = [regex]::Replace($s, "\u0E4D\u0E32", [string][char]0x0E33)
+    $s = [regex]::Replace($s, "[\u200B-\u200F\uFEFF]", "")
+    $s = [regex]::Replace($s, "([\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])\1+", '$1')
     $s = [regex]::Replace($s, "บริษัท|ห้างหุ้นส่วนจำกัด|หจก\.?|จำกัด|\(มหาชน\)|\(ประเทศไทย\)|\.|,|-|\s+", "", "IgnoreCase")
     return $s.ToLower()
 }
@@ -910,6 +918,18 @@ function Find-MatchingVendor([string]$vendorName, [string]$taxId) {
             foreach ($v in $script:Vendors) {
                 $vk = Normalize-CompanyKey $v.company
                 if ($vk -and ($vk.Contains($key) -or $key.Contains($vk))) { return $v }
+            }
+        }
+        $looseKey = Strip-ThaiMarks $key
+        if ($looseKey) {
+            foreach ($v in $script:Vendors) {
+                if ((Strip-ThaiMarks (Normalize-CompanyKey $v.company)) -eq $looseKey) { return $v }
+            }
+            if ($looseKey.Length -ge 4) {
+                foreach ($v in $script:Vendors) {
+                    $vlk = Strip-ThaiMarks (Normalize-CompanyKey $v.company)
+                    if ($vlk -and ($vlk.Contains($looseKey) -or $looseKey.Contains($vlk))) { return $v }
+                }
             }
         }
     }
@@ -2341,6 +2361,7 @@ function Refresh-ItemCombo {
 
 function Refresh-VendorCombo {
     $q = $txtSearchVendor.Text.Trim().ToLower()
+    $qNorm = Strip-ThaiMarks (Normalize-CompanyKey $q)
     $cmbVendor.Items.Clear()
     $script:FilteredVendors = @()
     if ([string]::IsNullOrWhiteSpace($q)) {
@@ -2348,6 +2369,7 @@ function Refresh-VendorCombo {
     } else {
         $script:FilteredVendors = @($script:Vendors | Where-Object {
             ([string]$_.company).ToLower().Contains($q) -or
+            ($qNorm -and (Strip-ThaiMarks (Normalize-CompanyKey ([string]$_.company))).Contains($qNorm)) -or
             ([string]$_.bank).ToLower().Contains($q) -or
             ([string]$_.accountNo).Contains($q) -or
             ([string]$_.taxId).Contains($q)

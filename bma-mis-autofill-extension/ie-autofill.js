@@ -823,8 +823,15 @@
     return iePad2(d.getDate()) + '/' + iePad2(d.getMonth() + 1) + '/' + (d.getFullYear() + 543);
   }
 
+  function ieStripThaiMarks(s) {
+    return String(s || '').replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, '');
+  }
+
   function ieNormalizeCompany(name) {
     return thaiToArabic(String(name || ''))
+      .replace(/\u0E4D\u0E32/g, '\u0E33')
+      .replace(/[\u200B-\u200F\uFEFF]/g, '')
+      .replace(/([\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])\1+/g, '$1')
       .replace(/บริษัท|ห้างหุ้นส่วนจำกัด|หจก\.?|จำกัด|\(มหาชน\)|\(ประเทศไทย\)|\.|,|-|\s+/gi, '')
       .toLowerCase();
   }
@@ -888,7 +895,7 @@
     var list = state.vendors || [];
     var cleanTax = thaiToArabic(String(taxId || '')).replace(/\D/g, '');
     var i;
-    if (cleanTax) {
+    if (cleanTax && cleanTax !== '000000') {
       for (i = 0; i < list.length; i++) {
         if (String(list[i].taxId || '').replace(/\D/g, '') === cleanTax) return list[i];
       }
@@ -902,6 +909,18 @@
       for (i = 0; i < list.length; i++) {
         var vk = ieNormalizeCompany(list[i].company);
         if (vk && (vk.indexOf(nKey) !== -1 || nKey.indexOf(vk) !== -1)) return list[i];
+      }
+    }
+    var looseKey = ieStripThaiMarks(nKey);
+    if (looseKey) {
+      for (i = 0; i < list.length; i++) {
+        if (ieStripThaiMarks(ieNormalizeCompany(list[i].company)) === looseKey) return list[i];
+      }
+      if (looseKey.length >= 4) {
+        for (i = 0; i < list.length; i++) {
+          var vlk = ieStripThaiMarks(ieNormalizeCompany(list[i].company));
+          if (vlk && (vlk.indexOf(looseKey) !== -1 || looseKey.indexOf(vlk) !== -1)) return list[i];
+        }
       }
     }
     return null;

@@ -36,8 +36,15 @@ function thaiToArabic(str) {
   return out;
 }
 
+function stripThaiMarks(s) {
+  return String(s || '').replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, '');
+}
+
 function normalizeCompanyKey(name) {
   return thaiToArabic(String(name || ''))
+    .replace(/\u0E4D\u0E32/g, '\u0E33')
+    .replace(/[\u200B-\u200F\uFEFF]/g, '')
+    .replace(/([\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])\1+/g, '$1')
     .replace(/บริษัท|ห้างหุ้นส่วนจำกัด|หจก\.?|จำกัด|\(มหาชน\)|\(ประเทศไทย\)|\.|,|-|\s+/gi, '')
     .toLowerCase();
 }
@@ -312,7 +319,7 @@ function getCombinedMisData(vendorReg, opts) {
     const deliveryDays = (isGpo || isAidsBudget) ? '60' : '5';
 
     // จับคู่ข้อมูลบริษัท/ธนาคาร/สาขา/เลขบัญชี/ที่อยู่ จากแท็บ ทะเบียนบริษัท (EGP+MIS)
-    let matchedVendor = (vendorTaxId && vendorReg.byTaxId[vendorTaxId]) || null;
+    let matchedVendor = (vendorTaxId && vendorTaxId !== '000000' && vendorReg.byTaxId[vendorTaxId]) || null;
     if (!matchedVendor && vendorName) {
       const nKey = normalizeCompanyKey(vendorName);
       matchedVendor = vendorReg.byNameKey[nKey] || null;
@@ -322,6 +329,18 @@ function getCombinedMisData(vendorReg, opts) {
           if (vKey && (vKey.indexOf(nKey) !== -1 || nKey.indexOf(vKey) !== -1)) {
             matchedVendor = vendorReg.vendors[v];
             break;
+          }
+        }
+      }
+      if (!matchedVendor && nKey) {
+        const looseKey = stripThaiMarks(nKey);
+        if (looseKey) {
+          for (let v = 0; v < vendorReg.vendors.length; v++) {
+            const vlk = stripThaiMarks(normalizeCompanyKey(vendorReg.vendors[v].company));
+            if (vlk === looseKey || (looseKey.length >= 4 && vlk && (vlk.indexOf(looseKey) !== -1 || looseKey.indexOf(vlk) !== -1))) {
+              matchedVendor = vendorReg.vendors[v];
+              break;
+            }
           }
         }
       }

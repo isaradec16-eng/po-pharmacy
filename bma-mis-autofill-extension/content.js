@@ -1492,8 +1492,15 @@
   }
 
   // ==================== MIS2 DISBURSEMENT (FRM_PAY_DOC) MODULE ====================
+  function stripThaiMarks(s) {
+    return String(s || '').replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, '');
+  }
+
   function normalizeCompanyKey(name) {
     return thaiToArabic(String(name || ''))
+      .replace(/\u0E4D\u0E32/g, '\u0E33')
+      .replace(/[\u200B-\u200F\uFEFF]/g, '')
+      .replace(/([\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])\1+/g, '$1')
       .replace(/บริษัท|ห้างหุ้นส่วนจำกัด|หจก\.?|จำกัด|\(มหาชน\)|\(ประเทศไทย\)|\.|,|-|\s+/gi, '')
       .toLowerCase();
   }
@@ -1556,7 +1563,7 @@
   function findMatchingVendor(vendorName, taxId) {
     const list = Array.isArray(state.vendors) ? state.vendors : [];
     const cleanTax = thaiToArabic(String(taxId || '')).replace(/\D/g, '');
-    if (cleanTax) {
+    if (cleanTax && cleanTax !== '000000') {
       const byTax = list.find((v) => String(v.taxId || '').replace(/\D/g, '') === cleanTax);
       if (byTax) return byTax;
     }
@@ -1569,6 +1576,18 @@
         const vk = normalizeCompanyKey(v.company);
         return vk && (vk.includes(nKey) || nKey.includes(vk));
       });
+      if (exact) return exact;
+    }
+    const looseKey = stripThaiMarks(nKey);
+    if (looseKey) {
+      exact = list.find((v) => stripThaiMarks(normalizeCompanyKey(v.company)) === looseKey);
+      if (exact) return exact;
+      if (looseKey.length >= 4) {
+        exact = list.find((v) => {
+          const vlk = stripThaiMarks(normalizeCompanyKey(v.company));
+          return vlk && (vlk.includes(looseKey) || looseKey.includes(vlk));
+        });
+      }
     }
     return exact || null;
   }

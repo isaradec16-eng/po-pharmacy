@@ -1006,23 +1006,42 @@ function parseVendorsFromCsv(rows) {
 
 function mergeAccountTypesFromCache(vendors, items, cachedVendors) {
   if (!Array.isArray(cachedVendors) || cachedVendors.length === 0) return;
-  const norm = (s) => thaiToArabic(String(s || "")).replace(/บริษัท|ห้างหุ้นส่วนจำกัด|หจก\.?|จำกัด|\(มหาชน\)|\(ประเทศไทย\)|\.|,|-|\s+/gi, "").toLowerCase();
+  const norm = (s) => thaiToArabic(String(s || ""))
+    .replace(/\u0E4D\u0E32/g, "\u0E33")
+    .replace(/[\u200B-\u200F\uFEFF]/g, "")
+    .replace(/([\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])\1+/g, "$1")
+    .replace(/บริษัท|ห้างหุ้นส่วนจำกัด|หจก\.?|จำกัด|\(มหาชน\)|\(ประเทศไทย\)|\.|,|-|\s+/gi, "")
+    .toLowerCase();
   const byTax = {};
   const byKey = {};
+  const addrByTax = {};
+  const addrByKey = {};
   for (const cv of cachedVendors) {
-    const at = String(cv.accountType || "").trim();
-    if (!at) continue;
     const tx = thaiToArabic(String(cv.taxId || "")).replace(/\D/g, "");
-    if (tx) byTax[tx] = at;
     const k = norm(cv.company);
-    if (k) byKey[k] = at;
+    const at = String(cv.accountType || "").trim();
+    if (at) {
+      if (tx) byTax[tx] = at;
+      if (k) byKey[k] = at;
+    }
+    const addr = String(cv.address || "").trim();
+    if (addr) {
+      if (tx) addrByTax[tx] = addr;
+      if (k) addrByKey[k] = addr;
+    }
   }
   const fillProfile = (p) => {
-    if (!p || (p.accountType && String(p.accountType).trim())) return;
+    if (!p) return;
     const tx = thaiToArabic(String(p.taxId || "")).replace(/\D/g, "");
     const k = norm(p.company);
-    if (tx && byTax[tx]) p.accountType = byTax[tx];
-    else if (k && byKey[k]) p.accountType = byKey[k];
+    if (!p.accountType || !String(p.accountType).trim()) {
+      if (tx && byTax[tx]) p.accountType = byTax[tx];
+      else if (k && byKey[k]) p.accountType = byKey[k];
+    }
+    if (!p.address || !String(p.address).trim()) {
+      if (tx && addrByTax[tx]) p.address = addrByTax[tx];
+      else if (k && addrByKey[k]) p.address = addrByKey[k];
+    }
   };
   if (Array.isArray(vendors)) vendors.forEach(fillProfile);
   if (Array.isArray(items)) items.forEach((it) => { if (it && it.vendorProfile) fillProfile(it.vendorProfile); });
