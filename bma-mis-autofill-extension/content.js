@@ -1740,12 +1740,14 @@
     const bankIn = panelEl.querySelector('#bma-pay-bank');
     const branchIn = panelEl.querySelector('#bma-pay-branch');
     const acctIn = panelEl.querySelector('#bma-pay-acct');
+    const addrIn = panelEl.querySelector('#bma-pay-addr');
     const infoBox = panelEl.querySelector('#bma-pay-bank-info');
 
     if (payToIn) payToIn.value = v.company || '';
     if (bankIn) bankIn.value = v.bankCode || '';
     if (branchIn) branchIn.value = getBranchCodeForVendor(v);
     if (acctIn) acctIn.value = v.accountNo || '';
+    if (addrIn) addrIn.value = v.address || '';
     if (assignIn) {
       assignIn.value = isItemAidsBudget(item) ? (v.company || '') : (state.defaultAssignTo || ASSIGN_TO_PRESETS[0]);
     }
@@ -1812,12 +1814,14 @@
       const bankIn = panelEl.querySelector('#bma-pay-bank');
       const branchIn = panelEl.querySelector('#bma-pay-branch');
       const acctIn = panelEl.querySelector('#bma-pay-acct');
+      const addrIn = panelEl.querySelector('#bma-pay-addr');
       const infoBox = panelEl.querySelector('#bma-pay-bank-info');
       if (payToIn) payToIn.value = item.vendorName || '';
       if (assignIn) assignIn.value = isItemAidsBudget(item) ? (item.vendorName || '') : (state.defaultAssignTo || ASSIGN_TO_PRESETS[0]);
       if (bankIn) bankIn.value = '';
       if (branchIn) branchIn.value = '';
       if (acctIn) acctIn.value = '';
+      if (addrIn) addrIn.value = '';
       if (infoBox) infoBox.textContent = '⚠️ ไม่พบบริษัทนี้ในทะเบียนบริษัท — เลือกจากรายการบริษัทด้านบนได้';
     }
   }
@@ -2124,6 +2128,13 @@
               <div class="bma-input-row" style="flex:1;">
                 <input type="text" id="bma-pay-acct" class="bma-input" />
                 <button type="button" class="bma-copy-btn" data-copy-from="bma-pay-acct" title="คัดลอกลงคลิปบอร์ด">📋</button>
+              </div>
+            </div>
+            <div class="bma-field-group" style="margin-top:2px;">
+              <div class="bma-label"><span>ที่อยู่ (Col G)</span></div>
+              <div class="bma-input-row" style="align-items:flex-start;">
+                <textarea id="bma-pay-addr" class="bma-textarea" style="min-height:58px;"></textarea>
+                <button type="button" class="bma-copy-btn" data-copy-from="bma-pay-addr" data-copy-multi="1" title="คัดลอกลงคลิปบอร์ด">📋</button>
               </div>
             </div>
           </div>

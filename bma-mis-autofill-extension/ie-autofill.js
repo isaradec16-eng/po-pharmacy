@@ -1181,6 +1181,7 @@
           ieFieldRowHtml('ธนาคาร', 'bma-ie-pay-bank') +
           ieFieldRowHtml('สาขา 4 หลัก', 'bma-ie-pay-branch') +
           ieFieldRowHtml('เลขบัญชี', 'bma-ie-pay-acct') +
+          '<div style="margin-bottom:6px;"><div class="bma-ie-lbl">ที่อยู่ (Col G)</div>' + ieInRowHtml('<textarea id="bma-ie-pay-addr" style="height:54px;"></textarea>', 'bma-ie-pay-addr', true) + '</div>' +
         '</div>' +
 
         /* Pay Sub 3 */
@@ -1363,6 +1364,7 @@
     document.getElementById('bma-ie-pay-bank').value = v.bankCode || '';
     document.getElementById('bma-ie-pay-branch').value = ieGetBranchCode(v);
     document.getElementById('bma-ie-pay-acct').value = v.accountNo || '';
+    document.getElementById('bma-ie-pay-addr').value = v.address || '';
     document.getElementById('bma-ie-pay-assign').value = ieIsAidsBudget(item)
       ? (v.company || '')
       : (state.defaultAssignTo || ASSIGN_TO_PRESETS[0]);
@@ -1411,6 +1413,7 @@
       document.getElementById('bma-ie-pay-bank').value = '';
       document.getElementById('bma-ie-pay-branch').value = '';
       document.getElementById('bma-ie-pay-acct').value = '';
+      document.getElementById('bma-ie-pay-addr').value = '';
       document.getElementById('bma-ie-bankinfo').innerHTML = '[ไม่พบในทะเบียนบริษัท] สามารถเลือกบริษัทจากช่องด้านบนได้';
     }
   }

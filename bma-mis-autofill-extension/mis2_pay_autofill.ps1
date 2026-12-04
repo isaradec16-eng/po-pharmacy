@@ -944,22 +944,33 @@ function Sync-GoogleSheetsData {
             if ($json.ok -and $json.vendors -and $json.vendors.Count -gt 0) {
                 $cachedAtByTax = @{}
                 $cachedAtByKey = @{}
+                $cachedAddrByTax = @{}
+                $cachedAddrByKey = @{}
                 foreach ($cv in (Load-VendorsFromCache)) {
+                    $ctx = [regex]::Replace((Convert-ThaiDigits ([string]$cv.taxId)), "\D", "")
+                    $ck = Normalize-CompanyKey ([string]$cv.company)
                     if (-not [string]::IsNullOrWhiteSpace([string]$cv.accountType)) {
-                        $ctx = [regex]::Replace((Convert-ThaiDigits ([string]$cv.taxId)), "\D", "")
                         if ($ctx) { $cachedAtByTax[$ctx] = [string]$cv.accountType }
-                        $ck = Normalize-CompanyKey ([string]$cv.company)
                         if ($ck) { $cachedAtByKey[$ck] = [string]$cv.accountType }
+                    }
+                    if (-not [string]::IsNullOrWhiteSpace([string]$cv.address)) {
+                        if ($ctx) { $cachedAddrByTax[$ctx] = [string]$cv.address }
+                        if ($ck) { $cachedAddrByKey[$ck] = [string]$cv.address }
                     }
                 }
                 $script:Vendors = @()
                 foreach ($v in $json.vendors) {
+                    $vtx = [regex]::Replace((Convert-ThaiDigits ([string]$v.taxId)), "\D", "")
+                    $vk = Normalize-CompanyKey ([string]$v.company)
                     $at = if ($v.PSObject.Properties["accountType"] -and -not [string]::IsNullOrWhiteSpace([string]$v.accountType)) { ([string]$v.accountType).Trim() } else { "" }
                     if (-not $at) {
-                        $vtx = [regex]::Replace((Convert-ThaiDigits ([string]$v.taxId)), "\D", "")
-                        $vk = Normalize-CompanyKey ([string]$v.company)
                         if ($vtx -and $cachedAtByTax.ContainsKey($vtx)) { $at = $cachedAtByTax[$vtx] }
                         elseif ($vk -and $cachedAtByKey.ContainsKey($vk)) { $at = $cachedAtByKey[$vk] }
+                    }
+                    $addr = if ($v.PSObject.Properties["address"] -and -not [string]::IsNullOrWhiteSpace([string]$v.address)) { ([string]$v.address).Trim() } else { "" }
+                    if (-not $addr) {
+                        if ($vtx -and $cachedAddrByTax.ContainsKey($vtx)) { $addr = $cachedAddrByTax[$vtx] }
+                        elseif ($vk -and $cachedAddrByKey.ContainsKey($vk)) { $addr = $cachedAddrByKey[$vk] }
                     }
                     $script:Vendors += [PSCustomObject]@{
                         company     = [string]$v.company
@@ -968,7 +979,7 @@ function Sync-GoogleSheetsData {
                         branch      = [string]$v.branch
                         accountNo   = [string]$v.accountNo
                         accountType = $at
-                        address     = [string]$v.address
+                        address     = $addr
                         taxId       = [string]$v.taxId
                     }
                 }
@@ -1900,7 +1911,7 @@ $tab2.BackColor = [System.Drawing.Color]::White
 $tab2.AutoScroll = $true
 $tabs.TabPages.Add($tab2)
 
-$t2y = 12
+$t2y = 10
 function Add-PayeeRow([string]$chkKey, [string]$label, [bool]$defChecked, [bool]$isMulti = $false) {
     $lbl = New-Object System.Windows.Forms.Label
     $lbl.Text = $label
@@ -1912,7 +1923,7 @@ function Add-PayeeRow([string]$chkKey, [string]$label, [bool]$defChecked, [bool]
 
     $tb = New-Object System.Windows.Forms.TextBox
     $tb.Location = New-Object System.Drawing.Point(148, $script:t2y)
-    $tb.Font = Get-UiFont 11.25 $false
+    $tb.Font = Get-UiFont 11 $false
     if ($isMulti) {
         $tb.Multiline = $true
         $tb.ScrollBars = "Vertical"
@@ -1923,7 +1934,7 @@ function Add-PayeeRow([string]$chkKey, [string]$label, [bool]$defChecked, [bool]
     $tab2.Controls.Add($tb)
     Add-QuickPasteBtn $tab2 422 $script:t2y $tb $isMulti | Out-Null
 
-    $script:t2y += if ($isMulti) { 58 } else { 40 }
+    $script:t2y += if ($isMulti) { 58 } else { 37 }
     return @{ Check = @{ Checked = $true }; Box = $tb }
 }
 
@@ -1947,12 +1958,13 @@ foreach ($p in $script:Config["assignToPresets"]) { $cmbAssign.Items.Add($p) | O
 $cmbAssign.Text = [string]$script:Config["defaultAssignTo"]
 $tab2.Controls.Add($cmbAssign)
 Add-QuickPasteBtn $tab2 422 $t2y $cmbAssign $false | Out-Null
-$t2y += 40
+$t2y += 37
 
-# Bank Code + Branch Code + Account No + Branch Info Strip
+# Bank Code + Branch Code + Account No + Address (Col G) + Branch Info Strip
 $rBankCode   = Add-PayeeRow "bankCode"   "รหัสธนาคาร (B)" $true $false
 $rBranchCode = Add-PayeeRow "branchCode" "รหัสสาขา (4 หลัก)" $true $false
 $rAccountNo  = Add-PayeeRow "accountNo"  "เลขที่บัญชี (E)" $true $false
+$rAddress    = Add-PayeeRow "address"    "ที่อยู่ (Col G)" $true $true
 
 $rBranchCode.Box.Add_Leave({
     if ($rPayTo.Box.Text.Trim() -and $rBranchCode.Box.Text.Trim()) {
@@ -1961,8 +1973,8 @@ $rBranchCode.Box.Add_Leave({
 })
 
 $lblBankBranchInfo = New-Object System.Windows.Forms.Label
-$lblBankBranchInfo.Location = New-Object System.Drawing.Point(10, ($t2y + 6))
-$lblBankBranchInfo.Size = New-Object System.Drawing.Size(484, 62)
+$lblBankBranchInfo.Location = New-Object System.Drawing.Point(10, ($t2y + 4))
+$lblBankBranchInfo.Size = New-Object System.Drawing.Size(484, 54)
 $lblBankBranchInfo.BackColor = [System.Drawing.Color]::FromArgb(254, 249, 195)
 $lblBankBranchInfo.ForeColor = [System.Drawing.Color]::FromArgb(133, 77, 14)
 $lblBankBranchInfo.BorderStyle = "FixedSingle"
@@ -2201,6 +2213,7 @@ function Apply-VendorToFields($v) {
     $rBankCode.Box.Text   = [string]$v.bankCode
     $rBranchCode.Box.Text = Get-BranchCodeForVendor $v
     $rAccountNo.Box.Text  = [string]$v.accountNo
+    $rAddress.Box.Text    = if ($v.PSObject.Properties["address"]) { [string]$v.address } else { "" }
     if (Test-IsAidsBudget $script:SelectedItem) {
         $cmbAssign.Text = [string]$v.company
     } else {
@@ -2241,7 +2254,7 @@ function Apply-ItemToFields($item) {
     $amtVal = if ($item.amount) { [double]$item.amount } else { 0.0 }
     Update-TaxFieldsFromCurrent -amountVal $amtVal -companyName ([string]$item.vendorName)
 
-    # Description template (Column F ประเภทบัญชี on line 1 + MISS Column J (ค่า...) on line 2)
+    # Description template (MISS Column J (ค่า...) on line 1 + Column F ประเภทบัญชี on line 2)
     $txtDesc.Text = Format-PayDescription $item $null
 
     if ($script:Config["defaultDateMode"] -eq "rcvDate" -and $item.rcvDate) {
@@ -2265,7 +2278,7 @@ function Apply-ItemToFields($item) {
         $lblAlert.Text = "✓ พร้อมเบิกจ่าย ($($item.code) | ใบตรวจรับ $($item.rcvNo)/$($script:Config['fiscalYear']) | ยอด $amtDisplay)"
     }
 
-    # Match vendor profile from EGP+MIS ทะเบียนบริษัท (prefer enriched $script:Vendors with accountType)
+    # Match vendor profile from EGP+MIS ทะเบียนบริษัท (prefer enriched $script:Vendors with accountType & address)
     $matched = Find-MatchingVendor -vendorName ([string]$item.vendorName) -taxId ([string]$item.vendorTaxId)
     if (-not $matched -and $item.vendorProfile -and $item.vendorProfile.company) {
         $matched = $item.vendorProfile
@@ -2285,6 +2298,7 @@ function Apply-ItemToFields($item) {
         $rBankCode.Box.Text   = ""
         $rBranchCode.Box.Text = ""
         $rAccountNo.Box.Text  = ""
+        $rAddress.Box.Text    = ""
         if (Test-IsAidsBudget $item) {
             $cmbAssign.Text = [string]$item.vendorName
         } else {
